@@ -175,7 +175,9 @@ public class Pages {
             .encoder((r, b) -> {
                 b.writeBoolean(r.reset());
                 b.writeCollection(r.items(), (buf, h) -> {
-                    buf.writeByte(h.page()).writeShort(h.slot()).writeVarInt(h.count());
+                    buf.writeByte(h.page());
+                    buf.writeShort(h.slot());
+                    buf.writeVarInt(h.count());
                     buf.writeUtf(h.id(), 128).writeUtf(h.name(), 128).writeUtf(h.translation(), 128);
                 });
             })
