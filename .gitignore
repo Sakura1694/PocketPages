@@ -1,0 +1,4 @@
+/source/.forge/
+/source/PocketPages-*.jar
+__pycache__/
+*.pyc

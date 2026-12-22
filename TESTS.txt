@@ -1,0 +1,70 @@
+PASS class verification: 180
+PASS no Minecraft/Forge client or rendering dependencies from mod entry point: 117 classes
+PASS client-only setup installs handlers for whitelist, item detail and creative window
+PASS Take All default in chests, hidden in bag, removable, reorderable, label bounds
+PASS toolbar presets, ordering, empty configuration, container filtering, multi-select and 36120 layouts with exact hit bounds
+PASS expanded side panel shows all 3-20 rows at once, all cells reachable including row 20
+PASS container rollback after a rejected write
+PASS 324 scroll transitions, undo guards, count limits
+PASS quick-sort button hit boxes, fast sweeps, 3/9 columns, reverse paths and direction guard
+PASS 4050 split cases, preview/remainder, full cells, duplicates and stack limits
+PASS item applicability, supported attributes, slot priority, effects, pins and filters
+PASS namespaces, future items, overrides, deletion, Forge/common tags, datapack tags and mod paths
+PASS 2.0.3 upgrades with 0-20 custom categories, renamed defaults, page masks, explicit exclusions, idempotence
+PASS gameplay categories, custom names, overrides, reset/delete, per-player NBT, network, routing, slot 30, legacy page preferences
+PASS 94 scroll positions, filtered removals, caret-only notifications, stale/rejected/changed writes and timeout
+PASS effect limits, time conversion, multiple effects, NBT round trips, external potion effects preserved on reset
+PASS 1000 randomized sorting and transfer checks, capacity refusals
+PASS migration: 30 combinations, huge quantities, partial/repeated login, invalid data and missing items
+PASS page settings packet round trip
+PASS focused search A-Z including G, ESC and Tab, Pinyin dadi, zhixin, full and initials, localized text, exact above fragment
+PASS persistent panel Buff, player isolation, saved data copy, restore after clear, no duplicate, cancel, timed and instant
+PASS page counter left-click opens page settings and right-click expands or collapses the shelf
+PASS left-click deposits into the displayed page, duplicate clicks blocked
+PASS Buff, multi-select entry and exit, lock toggle and undo shortcuts
+PASS chest Take All requires confirmation and sends correct menu, unavailable in bag
+PASS current page visible/hidden merge, partial and full, no spill, stale, locks, whitelist; prompts only on successful cross-page transfers
+PASS rejected cursor write rolls back all current-page changes
+PASS ordinary cursor, partial right click, merged stack, hidden-row drag, current-page button after turn and grouped prompts
+PASS direct swaps across multiple turns, no same-page or hotbar prompts
+PASS 54 off-page arrivals and chest cursor excluded, direct page-to-page deposit still detected with chest open
+PASS bind, skip, deduplicate, rebind, remove, invalid update, player isolation, sparse page, reload and single-page sort
+PASS separate consecutive binding dialogs, first by ID and second default exact
+PASS opt-in ID binding, exact enchantment precedence, validated samples, offer suppression, reload and unbind
+PASS iron sword distinction: plain, enchantment level, affix, ForgeCaps, wear, deduplicated batch, skip vs confirm
+PASS 500 binding capacity and NBT variant checks, priority over exact category, merging, deleted-page cleanup
+PASS workbench input priority, nine slots, output exclusion, hotbar overflow, hidden rows and rejected writes
+PASS hotbar 1-9 both directions, full bar, locks, mixed sources, three scroll positions, hotbar to chest
+PASS server split matches preview on visible and hidden cells, partial stack, zero remainder, locked-cell rejection
+PASS two-way sweep on simulated slots, visible and hidden cells, locked slots, stale checks, partial capacity, rollback
+PASS 100 simulated modal cycles: active panel render, input, tick, close, draft retention and teardown
+PASS simulated consumption: food and drink finish, timed and instant once, native potion bypass, non-food and missing-effect rejection
+PASS enchantment and attribute row switches submit previous ID, value and equipment slot before navigation
+PASS item editor simulated clicks: invalid input, server rejection, auto-save before switch, fast typing, apply keeps scroll and values
+PASS 252 quantity edits: limits 1/16/64, hotbar, visible and offscreen rows, cross-page totals, overflow refusal, NBT preservation
+PASS merging compatible variants first, skip locks, frozen pages and whitelist mismatch, huge decimal refusal
+PASS equipment overflow into bag, restricted container space, per-slot limits, rollback after refused write
+PASS 100 simulated single move panel cycles, waiting, rejected transfer and successful retry
+PASS simulated quantity editor: preserves rejected total and resets to actual count after split
+PASS expanded cell quantity acknowledgement uses the newly synchronized stack count
+PASS simulated food tooltip: vanilla formatter receives level V and 6000 ticks, description precedes metadata, no potion duplication
+PASS 300 simulated meals, one effect per serving, counts 1/2/64, toggle off, nonfood and throwable exclusion
+PASS simulated client/server last serving and stacked honey, original containers preserved, only matching overflow drop cancelled
+PASS simulated food immortality panel, on and off request, acknowledgement and label state
+PASS ground-only identity and expiry, both pickup modes, hotbar merge and empty before bag, current page vs whitelist route
+PASS per-player mode save/reload and isolation, auto category page vs active page with identical settings
+PASS container take falls back to nonmatching priority page after general storage fills
+PASS 540 individual bottle insertions, hidden rows and second page, no visible changes, true full rejection and exact NBT
+PASS partial shift and atomic returns, locks, frozen page, whitelist, hotbar to other page, full pickup leaves remainder
+PASS nine menu layouts, main and combined ranges, hotbar-only and non-player destinations excluded
+PASS expanded Shift sweep to inputs and fuel only, rejected materials stay, brewing, hopper, dispenser routing
+PASS page=0 qty=32 front=32 recovery=0 after=32
+PASS page=0 qty=64 front=64 recovery=0 after=64
+PASS page=0 qty=65 front=64 recovery=1 after=65
+PASS page=0 qty=100 front=64 recovery=36 after=100
+PASS page=0 qty=128 front=64 recovery=64 after=128
+PASS page=1 qty=32 front=32 recovery=0 after=32
+PASS page=1 qty=64 front=64 recovery=0 after=64
+PASS page=1 qty=65 front=64 recovery=1 after=65
+PASS page=1 qty=100 front=64 recovery=36 after=100
+PASS page=1 qty=128 front=64 recovery=64 after=128

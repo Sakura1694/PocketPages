@@ -1,0 +1,8 @@
+{
+  "required": true,
+  "minVersion": "0.8.5",
+  "package": "dev.pages.mixin",
+  "compatibilityLevel": "JAVA_17",
+  "mixins": ["MenuOverflowMixin", "InventoryOverflowMixin", "FurnaceRouteMixin"],
+  "injectors": { "defaultRequire": 1 }
+}
