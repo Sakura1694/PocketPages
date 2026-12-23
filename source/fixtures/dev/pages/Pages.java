@@ -3,6 +3,10 @@ package dev.pages;
 import net.minecraft.world.item.ItemStack;
 
 final class Pages {
+  static boolean canNavigate(net.minecraft.server.level.ServerPlayer p, double id) {
+    return true;
+  }
+
   static int rows = 3;
   static int mode, revision, SIZE = 5;
   static boolean cheats;

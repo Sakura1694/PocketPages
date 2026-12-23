@@ -1,17 +1,23 @@
-# Pocket Pages 3.0.5 分页背包
+# Pocket Pages 3.1.0 分页背包
 
 Pocket Pages 为 Minecraft 1.20.1 Forge 增加了可翻页的背包。输入中文、拼音或首字母就能跨页查找物品，找到后点击结果即可跳到对应格子。
 
 你可以自定义分类、批量转移物品，也可以给常用装备指定存放页。比如把一把锋利 V 铁剑精确绑定到第 3 页，一键整理时它就会回到那里，其他铁剑仍按各自的规则收纳。
 
-适用于 Minecraft Java 1.20.1、Forge 47.x、Java 17。编译和测试使用 Forge 47.3.0。此工程基于用户提供的 PocketPages-2.0.0.jar 反编译整理，沿用原包的 MIT 许可标记，Minecraft 接口使用运行时 SRG 名称。原包的 mods.toml 标注为 1.12.0，清理版文件名和内部版本均为 3.0.5。没有捆绑 Minecraft 或 Forge 二进制依赖。
+适用于 Minecraft Java 1.20.1、Forge 47.x、Java 17。编译和测试使用 Forge 47.3.0。此工程基于用户提供的 PocketPages-2.0.0.jar 反编译整理，沿用原包的 MIT 许可标记，Minecraft 接口使用运行时 SRG 名称。原包的 mods.toml 标注为 1.12.0，清理版文件名和内部版本均为 3.1.0。没有捆绑 Minecraft 或 Forge 二进制依赖。
 
 ## 安装与回退
 
 1. 完全退出游戏或停止服务器。备份整份世界存档，包含玩家数据、角色背包和配置，保留原 JAR。
-2. 将旧版移出 mods 目录，仅放入 PocketPages-3.0.5.jar。网络协议为 32，联机时客户端和服务端都要换成 3.0.5。无需删配置或玩家数据。
+2. 将旧版移出 mods 目录，仅放入 PocketPages-3.1.0.jar。网络协议为 32，联机时客户端和服务端都要换成 3.1.0。无需删配置或玩家数据。
 3. 先用存档副本登录，检查末尾的“旧物品恢复”页。测试翻页、搜索、整理、物品编辑、撤销、死亡掉落及重新登录。
 4. 回退时同时还原升级前的存档和原 JAR。请不要用旧版直接打开已迁移的存档。
+
+## 3.1.0 更新说明
+
+新增 [PocketPages API v1 及 WorldSculpt 接入说明](POCKETPAGES_API.md)。其他模组可在服务端获取物品副本、按条件统计、模拟和执行足额扣除。共享快捷栏只统计一次，所有分页的隐藏行都会参与检测。锁定格和冻结页可查但不可扣。扣除后旧撤回记录失效，之后仍能正常撤回新操作。
+
+从 3.0.5 升级无需重建分页数据。本次没有扩大 Forge 通用物品接口的范围。其他模组需要主动调用 API，单独安装 PocketPages 不会自动启用 WorldSculpt 联动。
 
 ## 3.0.5 更新说明
 
@@ -240,7 +246,7 @@ Pocket Pages 为 Minecraft 1.20.1 Forge 增加了可翻页的背包。输入中�
 python3 build.py
 ```
 
-Windows 上也可以用 py -3 build.py。首次构建需要联网下载 Mojang、Forge 和 Maven 依赖。脚本校验文件摘要，按 Forge 安装器所列的映射和补丁步骤建立本地编译依赖，在 .forge 下缓存数据。依赖下载失败时检查网络后重新运行。产物为 source 目录下的 PocketPages-3.0.5.jar。测试代码与模拟对象不打入 JAR。
+Windows 上也可以用 py -3 build.py。首次构建需要联网下载 Mojang、Forge 和 Maven 依赖。脚本校验文件摘要，按 Forge 安装器所列的映射和补丁步骤建立本地编译依赖，在 .forge 下缓存数据。依赖下载失败时检查网络后重新运行。产物为 source 目录下的 PocketPages-3.1.0.jar。测试代码与模拟对象不打入 JAR。
 
 ## 维护入口
 

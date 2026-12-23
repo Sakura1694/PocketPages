@@ -6,6 +6,10 @@ import net.minecraft.world.inventory.Slot;
 import net.minecraft.world.item.ItemStack;
 
 record BoxGrid(List<Slot> cells) {
+  static java.util.BitSet locks(net.minecraft.world.inventory.AbstractContainerMenu menu) {
+    return new java.util.BitSet();
+  }
+
   static final int BASE = 256;
 
   static BoxGrid of(net.minecraft.world.inventory.AbstractContainerMenu menu, Player player) {

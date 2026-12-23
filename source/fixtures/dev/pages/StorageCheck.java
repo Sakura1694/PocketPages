@@ -8,6 +8,7 @@ import net.minecraft.world.item.ItemStack;
 
 public class StorageCheck {
   public static void main(String[] args) {
+    ApiCheck.run();
     SearchCheck.run();
     PersistentCheck.run();
     ToolbarCheck.run();

@@ -184,6 +184,17 @@ public class ServerLoadTest {
       checkHook("inventory.AbstractFurnaceMenu", "target");
       bottles();
       swords();
+      Class<?> api = Class.forName("dev.pages.PocketPagesAPI", true, loader);
+      if ((int) api.getMethod("getApiVersion").invoke(null) != 1) throw new AssertionError();
+      Class<?> playerType = Class.forName("net.minecraft.server.level.ServerPlayer", false, loader);
+      for (String method : java.util.List.of("extract", "simulateExtract"))
+        api.getMethod(method, playerType, java.util.function.Predicate.class, int.class);
+      api.getMethod("count", playerType, java.util.function.Predicate.class);
+      api.getMethod("snapshot", playerType);
+      api.getMethod("getPageCount", playerType);
+      api.getMethod("forEachStack", playerType, java.util.function.Consumer.class);
+      System.out.println(
+          "PASS public API v1 class, version and method descriptors on dedicated Forge");
       System.exit(0);
     } catch (Throwable t) {
       t.printStackTrace();

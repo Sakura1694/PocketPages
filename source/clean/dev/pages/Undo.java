@@ -13,6 +13,8 @@ import net.minecraft.world.item.ItemStack;
 final class Undo implements AutoCloseable {
   private static final UndoHistory<ServerPlayer, AbstractContainerMenu, Undo.Snapshot> last =
       new UndoHistory<>(Undo.Snapshot::same);
+  private static final java.util.Map<ServerPlayer, Object> epochs = new java.util.WeakHashMap<>();
+  private final Object epoch;
   final ServerPlayer p;
   final Undo.Snapshot before;
 
@@ -28,17 +30,20 @@ final class Undo implements AutoCloseable {
 
   private Undo(ServerPlayer p) {
     this.p = p;
+    epoch = epochs.get(p);
     this.before = Undo.Snapshot.of(p);
   }
 
   @Override
   public void close() {
+    if (epoch != epochs.get(p)) return;
     Undo.Snapshot after = Undo.Snapshot.of(this.p);
     last.record(this.p, this.p.f_36096_, this.before, after);
   }
 
   static void clear(ServerPlayer p) {
     last.clear(p);
+    epochs.put(p, new Object());
   }
 
   static void restore(ServerPlayer p, int id) {

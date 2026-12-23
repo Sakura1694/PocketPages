@@ -3,7 +3,7 @@ loaderVersion="[47,48)"
 license="MIT"
 [[mods]]
 modId="pocketpages"
-version="3.0.5"
+version="3.1.0"
 displayName="Pocket Pages | 分页背包"
 description='''Customizable inventory pages, priority pickup, sorting, search and item editing.'''
 [[dependencies.pocketpages]]

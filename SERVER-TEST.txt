@@ -9,3 +9,4 @@ PASS transformed inventory.AbstractFurnaceMenu target
 PASS real Forge water potion serialization, nine hidden cells, 27 other-page cells, 37th kept
 PASS Forge iron swords: only Sharpness V + keen bound after wear and NBT reload, plain, named, Sharpness IV and heavy separate
 PASS Forge sword ID binding with exact Sharpness V + keen exception after NBT reload
+PASS public API v1 class, version and method descriptors on dedicated Forge
