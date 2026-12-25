@@ -115,6 +115,7 @@ public class Pages {
     MinecraftForge.EVENT_BUS.addListener(EventPriority.LOWEST, EndlessFood::beforeFinish);
     MinecraftForge.EVENT_BUS.addListener(EventPriority.HIGHEST, EndlessFood::onDrop);
     MinecraftForge.EVENT_BUS.addListener(EventPriority.LOWEST, EndlessFood::finish);
+    MinecraftForge.EVENT_BUS.addListener(RecoveryCommand::register);
   }
 
   static int fingerprint(ItemStack s) {

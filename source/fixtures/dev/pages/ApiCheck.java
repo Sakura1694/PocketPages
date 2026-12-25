@@ -151,33 +151,75 @@ final class ApiCheck {
     var p = new ServerPlayer();
     var d = PageInventory.state(p);
     var tag = new net.minecraft.nbt.CompoundTag();
+    tag.m_128359_("id", "removedmod:magic_brick");
     tag.m_128359_("variant", "missing");
     var page = new net.minecraft.nbt.CompoundTag();
     page.m_128365_("9", tag);
     d.m_128365_("p1", page);
     var prepared = SavedRecovery.prepare(d);
-    check(prepared.pending() == 1 && prepared.restored() == 0 && page.m_128441_("9"));
+    check(
+        prepared.pending() == 1
+            && prepared.blocking() == 0
+            && prepared.restored() == 0
+            && page.m_128441_("9"));
     check(
         !prepared.data().m_128441_("p1") && SavedRecovery.prepare(prepared.data()).pending() == 1);
+    // Unreadable hidden slot on p1 is also isolated in-place without deleting or blocking healthy items
+    p.inv.m_6836_(9, stack(4, 64, "new"));
+    check(count(p, s -> s.m_41783_().m_128461_("variant").equals("new")) == 4);
+    check(inspectRecoveryIssues(p).size() == 1);
+    check(inspectRecoveryIssues(p).get(0).source().equals("hidden_slot"));
+    check(inspectRecoveryIssues(p).get(0).itemId().equals("removedmod:magic_brick"));
+    check(!inspectRecoveryIssues(p).get(0).blocking());
+    // Swapping moves unreadable slot into unreadableStacks vault; healthy items STILL work!
     PageInventory.swap(p, d, 1, 0);
     check(d.m_128469_(SavedRecovery.KEY).m_128469_("1/9").equals(tag));
-    p.inv.m_6836_(9, stack(2, 64, "new"));
+    p.inv.m_6836_(9, stack(5, 64, "new"));
+    check(snapshot(p).size() == 2); // slot 9 on p0 (now hidden, count 4) + slot 9 on p1 (live, count 5)
+    check(simulateExtract(p, s -> s.m_41783_().m_128461_("variant").equals("new"), 9) == 9);
+    check(extract(p, s -> s.m_41783_().m_128461_("variant").equals("new"), 3) == 3);
+    check(count(p, s -> s.m_41783_().m_128461_("variant").equals("new")) == 6);
+    var issues = inspectRecoveryIssues(p);
+    check(issues.size() == 1 && issues.get(0).source().equals("unreadableStacks"));
+    check(issues.get(0).page() == 1 && issues.get(0).slot() == 9 && !issues.get(0).blocking());
+    // Overstacked item in vault is also non-blocking
+    var over = new net.minecraft.nbt.CompoundTag();
+    over.m_128359_("id", "minecraft:stone");
+    over.m_128344_("Count", (byte) 65);
+    over.m_128405_("max", 64);
+    d.m_128469_(SavedRecovery.KEY).m_128365_("2/9", over);
+    check(simulateExtract(p, s -> s.m_41783_().m_128461_("variant").equals("new"), 6) == 6);
+    // Now simulate mod coming back BEFORE relog: entry becomes valid normal-sized -> blocks matching item!
+    d.m_128469_(SavedRecovery.KEY).m_128473_("2/9");
+    d.m_128469_(SavedRecovery.KEY).m_128469_("1/9").m_128344_("Count", (byte) 7);
+    check(inspectRecoveryIssues(p).get(0).blocking());
+    // Matching pending valid item MUST block extract to prevent false loans
     try {
-      extract(p, s -> true, 1);
+      extract(p, s -> s.m_41783_().m_128461_("variant").equals("missing"), 1);
       throw new AssertionError();
     } catch (IllegalStateException expected) {
     }
-    check(p.inv.m_8020_(9).m_41613_() == 2);
-    var saved = d.m_6426_();
-    saved.m_128469_(SavedRecovery.KEY).m_128469_("1/9").m_128344_("Count", (byte) 7);
-    var ready = SavedRecovery.prepare(saved);
-    check(ready.pending() == 0 && ready.restored() == 1 && Storage.size(ready.data()) == 6);
+    // Unrelated item extract STILL works!
+    check(simulateExtract(p, s -> s.m_41783_().m_128461_("variant").equals("new"), 6) == 6);
+    // Batch snapshot blocks when a valid normal-sized item is still pending relog recovery
+    try {
+      snapshot(p);
+      throw new AssertionError();
+    } catch (IllegalStateException expected) {
+    }
+    // Simulate relog: SavedRecovery.prepare restores the valid item to frozen recovery page once
+    var ready = SavedRecovery.prepare(d.m_6426_());
+    check(
+        ready.pending() == 0
+            && ready.blocking() == 0
+            && ready.restored() == 1
+            && Storage.size(ready.data()) == 6);
     check(ready.data().m_128471_("frozen5") && Storage.read(p, ready.data(), 5, 9).m_41613_() == 7);
     check(Storage.read(p, ready.data(), 5, 9).m_41783_().m_128461_("variant").equals("missing"));
-    check(SavedRecovery.prepare(ready.data()).restored() == 0 && p.inv.m_8020_(9).m_41613_() == 2);
+    check(SavedRecovery.prepare(ready.data()).restored() == 0);
     System.out.println(
-        "PASS unreadable hidden slot kept across swap/reload, debit blocked, frozen recovery once"
-            + " without overwrite");
+        "PASS unreadable hidden slot isolated without blocking healthy items, valid pending protected,"
+            + " inspect API verified, frozen recovery once");
   }
 
   private static void undoCheck() {

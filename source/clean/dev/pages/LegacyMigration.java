@@ -22,6 +22,10 @@ final class LegacyMigration {
   static final int MAX_STACKS = SLOTS * 3;
   private static final int MAX_BYTES = 2 * 1024 * 1024;
 
+  static boolean isExtraKey(String key) {
+    return key != null && EXTRA.matcher(key).matches();
+  }
+
   record Result(CompoundTag data, int stacks, boolean pending, boolean unreadable) {}
 
   static void login(PlayerLoggedInEvent event) {
@@ -45,11 +49,21 @@ final class LegacyMigration {
       p.m_5661_(Component.m_237113_("分页背包：恢复未完成，已保留原数据。请检查存档和日志。"), false);
       return;
     }
-    if (recovery.pending() > 0)
+    if (recovery.blocking() > 0) {
       p.m_5661_(
           Component.m_237113_(
-              "分页背包：已保留 " + recovery.pending() + " 组待恢复物品，暂停跨模组库存结算。请备份并检查缺失模组后重新登录。"),
+              "分页背包：还有 "
+                  + recovery.blocking()
+                  + " 组有效物品待恢复，请重新登录完成恢复；输入 /pocketpages inspect 查看详情。"),
           false);
+    } else if (recovery.pending() > 0) {
+      p.m_5661_(
+          Component.m_237113_(
+              "分页背包：已安全隔离 "
+                  + recovery.pending()
+                  + " 组缺失模组/异常物品，不影响正常背包与蓝图施工；输入 /pocketpages inspect 查看具体模组与格位。"),
+          false);
+    }
     if (result.data == data) return;
     // Commit the new pages and the debited reserve together. Never edit live slots.
     keep.m_128365_("pocketpages", result.data);

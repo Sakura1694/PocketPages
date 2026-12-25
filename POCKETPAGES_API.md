@@ -2,6 +2,14 @@
 
 适用 Minecraft 1.20.1、Forge 47.x、Java 17。PocketPages 3.1.0 首次提供本接口。模组 ID 为 `pocketpages`。源码见 [PocketPagesAPI.java](source/clean/dev/pages/PocketPagesAPI.java)。
 
+## 3.1.2 新增异常隔离与只读检测方法
+
+保持 `getApiVersion() == 1` 与所有旧签名完全兼容：
+- 无法识别的缺失模组物品、空标签或超堆叠条目在 `unreadableStacks` 与隐藏格中按条目隔离（不删除 NBT），不再阻断正常物品的 `countBatch`、`snapshot`、`simulateExtract`、`extract`。
+- 仅当恢复库或旧储备中存在可正常读取的普通有效物品尚未拆分时，才会抛出 `Pending item recovery`，防止漏算真实库存导致错误贷款。
+- 新增公开静态方法 `public static List<RecoveryIssue> inspectRecoveryIssues(ServerPlayer player)`（只读，不修改任何数据），`RecoveryIssue` 包含 `source()`、`page()`、`slot()`、`itemId()`、`count()`、`blocking()`、`reason()`、`hint()`。
+- 游戏内新增 `/pocketpages inspect [玩家]` 只读诊断指令。
+
 ## 3.1.1 新增可选方法
 
 WorldSculpt 2.0.1 已能使用 API v1。下一次更新只需在现有适配器中优先检测以下签名，保留 3.1.0 的 snapshot 路径。入口类和旧方法均未变。

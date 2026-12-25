@@ -20,6 +20,17 @@ public final class PocketPagesAPI {
   /** Page -1 denotes shared hotbar (0..8). Page slots start at 9. */
   public record Slot(int page, int slot, boolean locked, ItemStack stack) {}
 
+  /** Read-only diagnostic record for an isolated unreadable or pending-recovery item. */
+  public record RecoveryIssue(
+      String source,
+      int page,
+      int slot,
+      String itemId,
+      int count,
+      boolean blocking,
+      String reason,
+      String hint) {}
+
   /** Mutually exclusive categories. A frozen page takes priority over a slot lock. */
   public record Stock(long available, long locked, long frozen, long overstacked) {
     public long total() {
@@ -43,6 +54,11 @@ public final class PocketPagesAPI {
     return s.stack.m_41613_() > Storage.base(s.stack) ? Kind.OVERSTACKED : Kind.AVAILABLE;
   }
 
+  /** Returns all isolated unreadable or pending-recovery entries without modifying player data. */
+  public static List<RecoveryIssue> inspectRecoveryIssues(ServerPlayer player) {
+    return call(player, SavedRecovery::inspect);
+  }
+
   /** One pass. The classifier receives detached stacks and may return null to skip a stack. */
   public static <K> Map<K, Stock> countBatch(
       ServerPlayer player, Function<ItemStack, K> classifier) {
@@ -54,6 +70,7 @@ public final class PocketPagesAPI {
           scan(
               player,
               d,
+              null,
               s -> {
                 int n = s.stack.m_41613_();
                 int category = kind(d, s).ordinal();
@@ -88,9 +105,9 @@ public final class PocketPagesAPI {
     return call(p, Storage::size);
   }
 
-  private static void scan(ServerPlayer p, CompoundTag d, Predicate<Slot> visit) {
-    if (d.m_128441_(SavedRecovery.KEY))
-      throw new IllegalStateException("Pending item recovery: 请检查缺失模组并重新登录");
+  private static void scan(
+      ServerPlayer p, CompoundTag d, Predicate<ItemStack> blockingFilter, Predicate<Slot> visit) {
+    SavedRecovery.checkBlocking(d, blockingFilter);
     int active = d.m_128451_("active"), size = Storage.size(d);
     if (active < 0 || active >= size) throw new IllegalStateException("Invalid active page");
     for (int i = 0; i < 9; i++) {
@@ -128,10 +145,10 @@ public final class PocketPagesAPI {
         boolean hidden = physical < 0;
         ItemStack s =
             hidden
-                ? ItemStack.m_41712_(saved.m_128469_(Integer.toString(i)).m_6426_())
+                ? SavedRecovery.decode(saved.m_128469_(Integer.toString(i)))
                 : p.m_150109_().m_8020_(physical);
-        if (hidden && s.m_41619_())
-          throw new IllegalStateException("Unreadable saved stack " + page + "/" + i);
+        // Isolate unreadable hidden slots without deleting raw NBT or blocking healthy items.
+        if (hidden && s.m_41619_()) continue;
         if (!s.m_41619_()
             && !visit.test(
                 new Slot(page, i, Organize.lockedAt(d, page, i), hidden ? s : s.m_41777_())))
@@ -145,7 +162,7 @@ public final class PocketPagesAPI {
         p,
         d -> {
           var out = new ArrayList<Slot>();
-          scan(p, d, out::add);
+          scan(p, d, null, out::add);
           return List.copyOf(out);
         });
   }
@@ -158,6 +175,7 @@ public final class PocketPagesAPI {
           scan(
               p,
               d,
+              null,
               s -> {
                 action.accept(s.stack);
                 return true;
@@ -176,6 +194,7 @@ public final class PocketPagesAPI {
           scan(
               p,
               d,
+              filter,
               s -> {
                 int n = s.stack.m_41613_();
                 if (filter.test(s.stack)) total[0] += n;
@@ -209,6 +228,7 @@ public final class PocketPagesAPI {
           scan(
               p,
               d,
+              filter,
               s -> {
                 ItemStack stack = s.stack;
                 if (kind(d, s) != Kind.AVAILABLE || !filter.test(stack.m_41777_())) return true;
