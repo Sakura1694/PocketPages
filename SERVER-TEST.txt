@@ -7,6 +7,11 @@ PASS transformed entity.player.Inventory afterAdd
 PASS transformed entity.player.Inventory beforeReturnDrop
 PASS transformed inventory.AbstractFurnaceMenu target
 PASS real Forge water potion serialization, nine hidden cells, 27 other-page cells, 37th kept
+PASS Forge missing ID preserved, simulated restored ID with original tag and count, frozen page once
 PASS Forge iron swords: only Sharpness V + keen bound after wear and NBT reload, plain, named, Sharpness IV and heavy separate
 PASS Forge sword ID binding with exact Sharpness V + keen exception after NBT reload
+PASS batch API and Stock accessors on dedicated Forge
 PASS public API v1 class, version and method descriptors on dedicated Forge
+POCKETPAGES_ADAPTER_TEST_PASSED
+PASS WorldSculpt 9576e88 release adapter -> PocketPages 3.1.1 JAR, simulated player, 12 paid / 9 frozen
+PASS 5000 occupied pages, 4999 sparse last slots and frozen current page, 5000 classifier visits

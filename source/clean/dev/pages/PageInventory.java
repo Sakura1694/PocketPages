@@ -39,15 +39,16 @@ final class PageInventory {
       Inventory inv = p.m_150109_();
       CompoundTag outgoing = data.m_128469_("p" + active);
       CompoundTag incoming = active == next ? outgoing : data.m_128469_("p" + next);
+      ItemStack[] window = new ItemStack[27];
       Rows.move(
           active == next,
           oldFirst,
           nextFirst,
-          new ItemStack[27],
+          window,
           inv::m_8020_,
           id ->
               incoming.m_128441_(id + "")
-                  ? ItemStack.m_41712_(incoming.m_128469_(id + ""))
+                  ? SavedRecovery.decode(incoming.m_128469_(id + ""))
                   : ItemStack.f_41583_,
           (id, item) -> {
             if (item.m_41619_()) {
@@ -56,7 +57,14 @@ final class PageInventory {
               outgoing.m_128365_(id + "", item.m_41739_(new CompoundTag()));
             }
           },
-          id -> incoming.m_128473_(id + ""),
+          id -> {
+            String key = Integer.toString(id);
+            if (incoming.m_128425_(key, 10)
+                && window[Rows.physical(id, nextFirst) - 9].m_41619_()
+                && (active != next || Rows.physical(id, oldFirst) < 0))
+              SavedRecovery.preserve(data, next, key, incoming.m_128469_(key));
+            incoming.m_128473_(key);
+          },
           inv::m_6836_);
       if (outgoing.m_128456_()) {
         data.m_128473_("p" + active);

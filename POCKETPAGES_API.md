@@ -2,6 +2,42 @@
 
 适用 Minecraft 1.20.1、Forge 47.x、Java 17。PocketPages 3.1.0 首次提供本接口。模组 ID 为 `pocketpages`。源码见 [PocketPagesAPI.java](source/clean/dev/pages/PocketPagesAPI.java)。
 
+## 3.1.1 新增可选方法
+
+WorldSculpt 2.0.1 已能使用 API v1。下一次更新只需在现有适配器中优先检测以下签名，保留 3.1.0 的 snapshot 路径。入口类和旧方法均未变。
+
+```java
+public static <K> Map<K, Stock> countBatch(ServerPlayer player, Function<ItemStack, K> classifier)
+```
+
+将下列方法放入使用 Mojang 官方映射的服务端适配器。它只选择无标签材料，返回以物品为键的只读映射。使用一次调用查询整张材料清单。副手另计一次。
+
+```java
+static java.util.Map<net.minecraft.world.item.Item, dev.pages.PocketPagesAPI.Stock>
+    stock(net.minecraft.server.level.ServerPlayer player,
+          java.util.Set<net.minecraft.world.item.Item> wanted) {
+    return dev.pages.PocketPagesAPI.countBatch(player, stack ->
+        !stack.hasTag() && wanted.contains(stack.getItem()) ? stack.getItem() : null);
+}
+```
+
+每个非空格只调用一次分类函数。返回 null 跳过，其余按键的 equals 和 hashCode 合并，键应稳定且不可变。可按物品和自定义 NBT 条件组合分组。仅当整个调用成功时，缺失的键才可以视为 0。
+
+返回的 dev.pages.PocketPagesAPI$Stock 有六个 long 访问器。每件物品只进入一个类别，按下表顺序判定。
+
+| 方法 | 含义 |
+|---|---|
+| frozen() | 冻结页中的件数，包含其中被锁定的格子 |
+| locked() | 其他页中被锁定的件数 |
+| overstacked() | 其他未锁定格中超过合法单格容量的整组件数，容量最多为 64 |
+| available() | 可扣件数，使用与 simulateExtract 和 extract 相同的保护判定 |
+| unavailable() | 前三类之和，适合旧界面汇总显示为“受保护或超量” |
+| total() | 全部件数，含不可扣部分 |
+
+反射接入时用 api.getMethod("countBatch", ServerPlayer.class, java.util.function.Function.class)，返回类型为 java.util.Map。仅当方法缺失才回退到 3.1.0 的 snapshot。旧版快照判断为 !slot.locked() 且数量不超过 Math.max(1, Math.min(64, stack.getMaxStackSize()))。不要用 count 或 total 判断材料够不够。
+
+若抛出 Pending item recovery 或其他异常，请显示库存未完成并暂停扣款及贷款。不要缓存失败结果、回退到原版重扣或建议玩家切页删除数据。恢复缺失模组后重新登录。统计不预留材料，实际扣除仍应模拟后按精确结果结算。
+
 ## 可直接交给 Gemini 的任务
 
 只修改 WorldSculpt。为 PocketPages 编写一个可选的服务端适配器，所有贷款统计、检测和扣除共用它。请按下文的真实接口实现并测试，删除对同一批物品的重复扫描。不要反射遍历玩家内部字段、操作分页 NBT、调用内部 Storage 或切换玩家的当前页。保留现有服务端贷款身份校验和账本规则，不得按物品 ID 直接认定贷款归属。没有足够信息确定物品来源时暂停该笔结算。
@@ -53,4 +89,4 @@ final class WorldSculptPages {
 
 ## 升级验收
 
-每次更新任一模组都测试未装、3.0.5 无接口、3.1.0 API v1、未知接口版本。测试滚动到第 20 行、切页、同名不同贷款标记、锁格、冻结、数量不足、相同请求重放、扣除后撤回、死亡重登、嵌套容器、专用服务器运行及两端显示。检验扣除前后总量差与账本一致。未来优先按 API 主版本和签名判断兼容，避免依赖内部存档字段。
+每次更新任一模组都测试未装、3.0.5 无接口、3.1.0 API v1、3.1.1 批量接口、未知接口版本。测试滚动到第 20 行、切页、同名不同贷款标记、锁格、冻结、数量不足、相同请求重放、扣除后撤回、死亡重登、嵌套容器、专用服务器运行及两端显示。检验扣除前后总量差与账本一致。未来优先按 API 主版本和签名判断兼容，避免依赖内部存档字段。

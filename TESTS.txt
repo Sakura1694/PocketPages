@@ -1,5 +1,5 @@
-PASS class verification: 184
-PASS no Minecraft/Forge client or rendering dependencies from mod entry point: 117 classes
+PASS class verification: 188
+PASS no Minecraft/Forge client or rendering dependencies from mod entry point: 119 classes
 PASS client-only setup installs handlers for whitelist, item detail and creative window
 PASS Take All default in chests, hidden in bag, removable, reorderable, label bounds
 PASS toolbar presets, ordering, empty configuration, container filtering, multi-select and 36120 layouts with exact hit bounds
@@ -17,7 +17,9 @@ PASS effect limits, time conversion, multiple effects, NBT round trips, external
 PASS 1000 randomized sorting and transfer checks, capacity refusals
 PASS migration: 30 combinations, huge quantities, partial/repeated login, invalid data and missing items
 PASS page settings packet round trip
+PASS unreadable hidden slot kept across swap/reload, debit blocked, frozen recovery once without overwrite
 PASS API v1 prevents old and in-flight undo restoring payment, keeps future undo
+PASS batch count, frozen/locked split, overstack cap, detached callback, exact debit parity
 PASS API v1 copied stacks, shared hotbar, scrolled rows, page 5000, matching NBT, no double count
 PASS API v1 exact extraction, simulation, partial stacks, locked and frozen, isolated players and sync
 PASS API v1 rollback on second write, stale tag rejection, invalid request and recursion guard

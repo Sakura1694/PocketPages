@@ -20,6 +20,53 @@ public final class PocketPagesAPI {
   /** Page -1 denotes shared hotbar (0..8). Page slots start at 9. */
   public record Slot(int page, int slot, boolean locked, ItemStack stack) {}
 
+  /** Mutually exclusive categories. A frozen page takes priority over a slot lock. */
+  public record Stock(long available, long locked, long frozen, long overstacked) {
+    public long total() {
+      return available + locked + frozen + overstacked;
+    }
+
+    public long unavailable() {
+      return total() - available;
+    }
+  }
+
+  private enum Kind {
+    AVAILABLE,
+    LOCKED,
+    FROZEN,
+    OVERSTACKED
+  }
+
+  private static Kind kind(CompoundTag d, Slot s) {
+    if (s.locked) return d.m_128471_("frozen" + s.page) ? Kind.FROZEN : Kind.LOCKED;
+    return s.stack.m_41613_() > Storage.base(s.stack) ? Kind.OVERSTACKED : Kind.AVAILABLE;
+  }
+
+  /** One pass. The classifier receives detached stacks and may return null to skip a stack. */
+  public static <K> Map<K, Stock> countBatch(
+      ServerPlayer player, Function<ItemStack, K> classifier) {
+    Objects.requireNonNull(classifier);
+    return call(
+        player,
+        d -> {
+          var counts = new LinkedHashMap<K, long[]>();
+          scan(
+              player,
+              d,
+              s -> {
+                int n = s.stack.m_41613_();
+                int category = kind(d, s).ordinal();
+                K key = classifier.apply(s.stack);
+                if (key != null) counts.computeIfAbsent(key, unused -> new long[4])[category] += n;
+                return true;
+              });
+          var out = new LinkedHashMap<K, Stock>();
+          counts.forEach((k, v) -> out.put(k, new Stock(v[0], v[1], v[2], v[3])));
+          return Collections.unmodifiableMap(out);
+        });
+  }
+
   private record Edit(Slot old, ItemStack next) {}
 
   public static int getApiVersion() {
@@ -42,31 +89,53 @@ public final class PocketPagesAPI {
   }
 
   private static void scan(ServerPlayer p, CompoundTag d, Predicate<Slot> visit) {
+    if (d.m_128441_(SavedRecovery.KEY))
+      throw new IllegalStateException("Pending item recovery: 请检查缺失模组并重新登录");
     int active = d.m_128451_("active"), size = Storage.size(d);
     if (active < 0 || active >= size) throw new IllegalStateException("Invalid active page");
     for (int i = 0; i < 9; i++) {
       ItemStack s = Storage.read(p, d, active, i);
       if (!s.m_41619_() && !visit.test(new Slot(-1, i, false, s.m_41777_()))) return;
     }
-    var pages = new LinkedHashSet<Integer>();
-    pages.add(active);
-    pages.addAll(Layout.used(d));
-    for (int page : pages) {
+    var pages = Layout.used(d);
+    pages.remove(active);
+    var ordered = new ArrayList<Integer>(pages.size() + 1);
+    ordered.add(active);
+    ordered.addAll(pages);
+    for (int page : ordered) {
       if (page < 0 || page >= size) continue;
       String key = "p" + page;
       if (page != active && !d.m_128441_(key)) continue;
       if (d.m_128441_(key) && !d.m_128425_(key, 10))
         throw new IllegalStateException("Invalid page data");
       var saved = d.m_128469_(key);
-      int end = Rows.end(Storage.rows(d, page)), first = Storage.first(d, page);
-      for (int i = 9; i < end; i++) {
-        boolean hidden = page != active || Rows.physical(i, first) < 0;
-        if (hidden && !saved.m_128441_(Integer.toString(i))) continue;
-        ItemStack s = Storage.read(p, d, page, i);
+      int rows = Storage.rows(d, page), end = Rows.end(rows);
+      int first = Rows.clamp(d.m_128451_("first" + page), rows);
+      // Visit stored keys and the live window in logical order, even on very sparse pages.
+      BitSet slots = new BitSet(end);
+      if (page == active) slots.set(Rows.logical(9, first), Rows.logical(36, first));
+      for (String name : saved.m_128431_()) {
+        int i;
+        try {
+          i = Integer.parseInt(name);
+        } catch (NumberFormatException ex) {
+          continue;
+        }
+        if (i >= 9 && i < end && Integer.toString(i).equals(name)) slots.set(i);
+      }
+      for (int i = slots.nextSetBit(9); i >= 0; i = slots.nextSetBit(i + 1)) {
+        int physical = page == active ? Rows.physical(i, first) : -1;
+        boolean hidden = physical < 0;
+        ItemStack s =
+            hidden
+                ? ItemStack.m_41712_(saved.m_128469_(Integer.toString(i)).m_6426_())
+                : p.m_150109_().m_8020_(physical);
         if (hidden && s.m_41619_())
           throw new IllegalStateException("Unreadable saved stack " + page + "/" + i);
         if (!s.m_41619_()
-            && !visit.test(new Slot(page, i, Organize.lockedAt(d, page, i), s.m_41777_()))) return;
+            && !visit.test(
+                new Slot(page, i, Organize.lockedAt(d, page, i), hidden ? s : s.m_41777_())))
+          return;
       }
     }
   }
@@ -142,9 +211,7 @@ public final class PocketPagesAPI {
               d,
               s -> {
                 ItemStack stack = s.stack;
-                if (s.locked
-                    || stack.m_41613_() > Storage.base(stack)
-                    || !filter.test(stack.m_41777_())) return true;
+                if (kind(d, s) != Kind.AVAILABLE || !filter.test(stack.m_41777_())) return true;
                 int n = Math.min(left[0], stack.m_41613_());
                 if (commit)
                   edits.add(

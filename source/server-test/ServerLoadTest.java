@@ -15,6 +15,44 @@ public class ServerLoadTest {
 
   // Actual server ItemStack / CompoundTag serialization. Only hidden cells are enabled,
   // so this isolated test does not require a connected player or an open world.
+  static void recovery() throws Exception {
+    var nbt = Class.forName("net.minecraft.nbt.CompoundTag", true, loader);
+    var tag = Class.forName("net.minecraft.nbt.Tag", true, loader);
+    var get = nbt.getMethod("m_128469_", String.class);
+    var put = nbt.getMethod("m_128365_", String.class, tag);
+    var set = nbt.getMethod("m_128359_", String.class, String.class);
+    var data = nbt.getConstructor().newInstance();
+    var page = nbt.getConstructor().newInstance();
+    var raw = nbt.getConstructor().newInstance();
+    set.invoke(raw, "id", "missingmod:unavailable");
+    nbt.getMethod("m_128344_", String.class, byte.class).invoke(raw, "Count", (byte) 3);
+    var meta = nbt.getConstructor().newInstance();
+    set.invoke(meta, "test", "preserve");
+    put.invoke(raw, "tag", meta);
+    put.invoke(page, "9", raw);
+    put.invoke(data, "p1", page);
+    var prepare =
+        Class.forName("dev.pages.SavedRecovery", true, loader).getDeclaredMethod("prepare", nbt);
+    prepare.setAccessible(true);
+    var result = prepare.invoke(null, data);
+    var contents = result.getClass().getDeclaredMethod("data");
+    contents.setAccessible(true);
+    var pending = contents.invoke(result);
+    var stored = get.invoke(get.invoke(pending, "unreadableStacks"), "1/9");
+    if (!raw.equals(stored) || data == pending)
+      throw new AssertionError("Missing mod not preserved");
+    // Simulate the ID resolving again with a registered vanilla type.
+    set.invoke(stored, "id", "minecraft:stone");
+    var recovered = contents.invoke(prepare.invoke(null, pending));
+    if (!stored.equals(get.invoke(get.invoke(recovered, "p5"), "9"))
+        || !(boolean) nbt.getMethod("m_128471_", String.class).invoke(recovered, "frozen5")
+        || contents.invoke(prepare.invoke(null, recovered)) != recovered)
+      throw new AssertionError("Recovery failed");
+    System.out.println(
+        "PASS Forge missing ID preserved, simulated restored ID with original tag and count, frozen"
+            + " page once");
+  }
+
   static void bottles() throws Exception {
     Class<?> nbt = Class.forName("net.minecraft.nbt.CompoundTag", true, loader);
     Class<?> tag = Class.forName("net.minecraft.nbt.Tag", true, loader);
@@ -183,6 +221,7 @@ public class ServerLoadTest {
       checkHook("entity.player.Inventory", "beforeReturnDrop");
       checkHook("inventory.AbstractFurnaceMenu", "target");
       bottles();
+      recovery();
       swords();
       Class<?> api = Class.forName("dev.pages.PocketPagesAPI", true, loader);
       if ((int) api.getMethod("getApiVersion").invoke(null) != 1) throw new AssertionError();
@@ -191,6 +230,12 @@ public class ServerLoadTest {
         api.getMethod(method, playerType, java.util.function.Predicate.class, int.class);
       api.getMethod("count", playerType, java.util.function.Predicate.class);
       api.getMethod("snapshot", playerType);
+      api.getMethod("countBatch", playerType, java.util.function.Function.class);
+      var stock = Class.forName("dev.pages.PocketPagesAPI$Stock", true, loader);
+      for (String name :
+          java.util.List.of("available", "locked", "frozen", "overstacked", "total", "unavailable"))
+        if (stock.getMethod(name).getReturnType() != long.class) throw new AssertionError();
+      System.out.println("PASS batch API and Stock accessors on dedicated Forge");
       api.getMethod("getPageCount", playerType);
       api.getMethod("forEachStack", playerType, java.util.function.Consumer.class);
       System.out.println(

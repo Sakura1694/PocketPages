@@ -24,6 +24,7 @@ final class ApiCheck {
   }
 
   static void run() {
+    recoveryCheck();
     undoCheck();
     var p = new ServerPlayer();
     var d = PageInventory.state(p);
@@ -43,6 +44,43 @@ final class ApiCheck {
     check(snapshot(p).stream().filter(Slot::locked).count() == 2);
     check(snapshot(p).get(0).page() == -1);
     check(count(p, match) == 26 && count(p, x -> true) == 30);
+    int[] visits = {0};
+    var batch =
+        countBatch(
+            p,
+            s -> {
+              visits[0]++;
+              return s.m_41783_().m_128461_("variant");
+            });
+    check(visits[0] == 6 && batch.size() == 2);
+    check(batch.get("loan").equals(new Stock(17, 4, 5, 0)));
+    check(batch.get("owned").available() == 4 && batch.get("loan").total() == count(p, match));
+    check(batch.get("loan").available() == simulateExtract(p, match, 999));
+    try {
+      batch.clear();
+      throw new AssertionError();
+    } catch (UnsupportedOperationException expected) {
+    }
+    var capPlayer = new ServerPlayer();
+    capPlayer.inv.m_6836_(1, stack(65, 128, "loan"));
+    capPlayer.inv.m_6836_(2, stack(4, 64, "skip"));
+    check(
+        countBatch(capPlayer, s -> match.test(s) ? "loan" : null).get("loan").overstacked() == 65);
+    check(simulateExtract(capPlayer, match, 99) == 0 && extract(capPlayer, match, 1) == 0);
+    check(
+        countBatch(
+                    capPlayer,
+                    s -> {
+                      s.m_41764_(0);
+                      return 1;
+                    })
+                .get(1)
+                .total()
+            == 69);
+    check(count(capPlayer, s -> true) == 69);
+    System.out.println(
+        "PASS batch count, frozen/locked split, overstack cap, detached callback, exact debit"
+            + " parity");
     forEachStack(p, s -> s.m_41764_(0));
     check(count(p, match) == 26);
     for (int i : new int[] {0, 17, 4, 5, 17}) {
@@ -107,6 +145,39 @@ final class ApiCheck {
     System.out.println(
         "PASS API v1 rollback on second write, stale tag rejection, invalid request and recursion"
             + " guard");
+  }
+
+  private static void recoveryCheck() {
+    var p = new ServerPlayer();
+    var d = PageInventory.state(p);
+    var tag = new net.minecraft.nbt.CompoundTag();
+    tag.m_128359_("variant", "missing");
+    var page = new net.minecraft.nbt.CompoundTag();
+    page.m_128365_("9", tag);
+    d.m_128365_("p1", page);
+    var prepared = SavedRecovery.prepare(d);
+    check(prepared.pending() == 1 && prepared.restored() == 0 && page.m_128441_("9"));
+    check(
+        !prepared.data().m_128441_("p1") && SavedRecovery.prepare(prepared.data()).pending() == 1);
+    PageInventory.swap(p, d, 1, 0);
+    check(d.m_128469_(SavedRecovery.KEY).m_128469_("1/9").equals(tag));
+    p.inv.m_6836_(9, stack(2, 64, "new"));
+    try {
+      extract(p, s -> true, 1);
+      throw new AssertionError();
+    } catch (IllegalStateException expected) {
+    }
+    check(p.inv.m_8020_(9).m_41613_() == 2);
+    var saved = d.m_6426_();
+    saved.m_128469_(SavedRecovery.KEY).m_128469_("1/9").m_128344_("Count", (byte) 7);
+    var ready = SavedRecovery.prepare(saved);
+    check(ready.pending() == 0 && ready.restored() == 1 && Storage.size(ready.data()) == 6);
+    check(ready.data().m_128471_("frozen5") && Storage.read(p, ready.data(), 5, 9).m_41613_() == 7);
+    check(Storage.read(p, ready.data(), 5, 9).m_41783_().m_128461_("variant").equals("missing"));
+    check(SavedRecovery.prepare(ready.data()).restored() == 0 && p.inv.m_8020_(9).m_41613_() == 2);
+    System.out.println(
+        "PASS unreadable hidden slot kept across swap/reload, debit blocked, frozen recovery once"
+            + " without overwrite");
   }
 
   private static void undoCheck() {

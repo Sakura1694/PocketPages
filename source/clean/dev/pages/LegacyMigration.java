@@ -29,10 +29,12 @@ final class LegacyMigration {
     CompoundTag keep = p.getPersistentData().m_128469_("PlayerPersisted");
     CompoundTag data = keep.m_128469_("pocketpages");
     Result result;
+    SavedRecovery.Result recovery;
     try {
+      recovery = SavedRecovery.prepare(data);
       result =
           prepare(
-              data,
+              recovery.data(),
               tag -> {
                 ItemStack item = ItemStack.m_41712_(tag);
                 return item.m_41619_() ? 0 : Storage.base(item);
@@ -43,9 +45,19 @@ final class LegacyMigration {
       p.m_5661_(Component.m_237113_("分页背包：恢复未完成，已保留原数据。请检查存档和日志。"), false);
       return;
     }
+    if (recovery.pending() > 0)
+      p.m_5661_(
+          Component.m_237113_(
+              "分页背包：已保留 " + recovery.pending() + " 组待恢复物品，暂停跨模组库存结算。请备份并检查缺失模组后重新登录。"),
+          false);
     if (result.data == data) return;
     // Commit the new pages and the debited reserve together. Never edit live slots.
     keep.m_128365_("pocketpages", result.data);
+    if (recovery.restored() > 0) {
+      HiddenInventory.changed(p);
+      p.m_5661_(
+          Component.m_237113_("分页背包：已恢复 " + recovery.restored() + " 组物品，存放在末尾的冻结恢复页。"), false);
+    }
     if (result.stacks > 0) {
       HiddenInventory.changed(p);
       p.m_5661_(Component.m_237113_("分页背包：已将旧储备拆为 " + result.stacks + " 组，放在末尾的恢复页。"), false);
@@ -139,27 +151,36 @@ final class LegacyMigration {
       }
       if (entries.m_128456_()) d.m_128473_(key);
     }
+    append(d, pages, "旧物品恢复", false);
+    return new Result(d, stacks, pending, unreadable);
+  }
+
+  static void append(CompoundTag d, List<CompoundTag> pages, String label, boolean frozen) {
+    int first = Storage.size(d);
+    ListTag ranges = d.m_128437_("layout", 10);
     if (!pages.isEmpty()) {
       if (d.m_128441_("layout")) {
         if (ranges.isEmpty() || ranges.m_128728_(ranges.size() - 1).m_128451_("start") >= first)
           throw new IllegalStateException("Invalid layout");
         CompoundTag range = new CompoundTag();
         range.m_128405_("start", first);
-        range.m_128359_("name", "旧物品恢复");
+        range.m_128359_("name", label);
         range.m_128405_("rows", Rows.MAX);
         range.m_128405_("groups", 0);
         ranges.add(range);
       }
       for (int n = 0; n < pages.size(); n++) {
         int index = first + n;
+        if (d.m_128441_("p" + index) || index == d.m_128451_("active"))
+          throw new IllegalStateException("Recovery page unavailable");
+        if (frozen) d.m_128379_("frozen" + index, true);
         if (!d.m_128441_("layout")) {
-          d.m_128359_("name" + index, "旧物品恢复");
+          d.m_128359_("name" + index, label);
           d.m_128405_("rows" + index, Rows.MAX);
         }
         d.m_128365_("p" + index, pages.get(n));
       }
       d.m_128405_("pages", Math.addExact(first, pages.size()));
     }
-    return new Result(d, stacks, pending, unreadable);
   }
 }
