@@ -2,6 +2,10 @@
 
 适用 Minecraft 1.20.1、Forge 47.x、Java 17。PocketPages 3.1.0 首次提供本接口。模组 ID 为 `pocketpages`。源码见 [PocketPagesAPI.java](source/clean/dev/pages/PocketPagesAPI.java)。
 
+## 3.1.3 诊断兼容说明
+
+调用签名不变。诊断不会触发分类升级或隐藏库存结算。格式异常的旧储备保留原始数据并报告为不阻塞。超出 int 上限的有效旧储备数量仅在诊断中显示为 2147483647，实际迁移使用原始大整数。调用方应以 blocking 判断是否存在阻塞条目，不要把所有异常都视为库存为零。
+
 ## 3.1.2 新增异常隔离与只读检测方法
 
 保持 `getApiVersion() == 1` 与所有旧签名完全兼容：

@@ -24,7 +24,7 @@ final class SavedRecovery {
     }
   }
 
-  static void preserve(CompoundTag d, int page, String slot, CompoundTag raw) {
+  static void preserve(CompoundTag d, int page, String slot, net.minecraft.nbt.Tag raw) {
     if (d.m_128441_(KEY) && !d.m_128425_(KEY, 10))
       throw new IllegalStateException("Invalid recovery data");
     CompoundTag vault = d.m_128469_(KEY);
@@ -63,7 +63,7 @@ final class SavedRecovery {
   }
 
   private static ItemStack decodeLegacyTemplate(CompoundTag raw) {
-    if (raw == null || !raw.m_128425_("id", 8)) return ItemStack.f_41583_;
+    if (raw == null || !raw.m_128425_("id", 8) || LegacyMigration.quantity(raw).signum() <= 0) return ItemStack.f_41583_;
     CompoundTag template = raw.m_6426_();
     template.m_128473_("Large");
     template.m_128473_("Units");
@@ -198,7 +198,11 @@ final class SavedRecovery {
           continue;
         }
         if (slot < 9 || slot >= end || !key.equals(Integer.toString(slot))) continue;
-        if (!saved.m_128425_(key, 10)) continue;
+        if (!saved.m_128425_(key, 10)) {
+          out.add(new PocketPagesAPI.RecoveryIssue("hidden_slot", page, slot, "<non-compound>",
+              0, false, "隐藏格数据格式异常", "切页或重登会将原始数据移入隔离库"));
+          continue;
+        }
         CompoundTag raw = saved.m_128469_(key);
         if (!decode(raw).m_41619_()) continue;
         String id = rawItemId(raw);
@@ -244,10 +248,20 @@ final class SavedRecovery {
           slot = Integer.parseInt(slotKey);
         } catch (NumberFormatException ignored) {
         }
-        if (!entries.m_128425_(slotKey, 10)) continue;
+        if (!entries.m_128425_(slotKey, 10)) {
+          out.add(new PocketPagesAPI.RecoveryIssue("legacy_extra", page, slot, "<non-compound>",
+              0, false, "旧版储备条目格式异常", "数据原样保留，请备份后检查"));
+          continue;
+        }
         CompoundTag raw = entries.m_128469_(slotKey);
         String id = rawItemId(raw);
-        int cnt = rawCount(raw);
+        var quantity = LegacyMigration.quantity(raw);
+        int cnt = quantity.min(java.math.BigInteger.valueOf(Integer.MAX_VALUE)).intValue();
+        if (cnt == 0) {
+          out.add(new PocketPagesAPI.RecoveryIssue("legacy_extra", page, slot, id,
+              0, false, "旧版储备数量异常", "数据原样保留，不参与扣料，请备份后检查"));
+          continue;
+        }
         boolean valid = !decodeLegacyTemplate(raw).m_41619_();
         out.add(
             new PocketPagesAPI.RecoveryIssue(
@@ -303,10 +317,9 @@ final class SavedRecovery {
         }
         if (slot < 9
             || slot >= end
-            || !key.equals(Integer.toString(slot))
-            || !saved.m_128425_(key, 10)) continue;
-        var raw = saved.m_128469_(key);
-        if (!decode(raw).m_41619_()) continue;
+            || !key.equals(Integer.toString(slot))) continue;
+        var raw = saved.m_128423_(key);
+        if (raw instanceof CompoundTag tag && !decode(tag).m_41619_()) continue;
         if (d == original) d = original.m_6426_();
         preserve(d, page, key, raw);
         d.m_128469_(name).m_128473_(key);

@@ -59,10 +59,10 @@ final class PageInventory {
           },
           id -> {
             String key = Integer.toString(id);
-            if (incoming.m_128425_(key, 10)
+            if (incoming.m_128441_(key)
                 && window[Rows.physical(id, nextFirst) - 9].m_41619_()
                 && (active != next || Rows.physical(id, oldFirst) < 0))
-              SavedRecovery.preserve(data, next, key, incoming.m_128469_(key));
+              SavedRecovery.preserve(data, next, key, incoming.m_128423_(key));
             incoming.m_128473_(key);
           },
           inv::m_6836_);

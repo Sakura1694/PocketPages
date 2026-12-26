@@ -26,6 +26,14 @@ final class LegacyMigration {
     return key != null && EXTRA.matcher(key).matches();
   }
 
+  // Large replaces Units. Never fall back to stale Units if Large is malformed.
+  static BigInteger quantity(CompoundTag tag) {
+    if (!tag.m_128441_("Large")) return BigInteger.valueOf(Math.max(0, tag.m_128451_("Units")));
+    String digits = tag.m_128461_("Large");
+    if (digits.length() > 32767 || !digits.matches("[0-9]+")) return BigInteger.ZERO;
+    return new BigInteger(digits);
+  }
+
   record Result(CompoundTag data, int stacks, boolean pending, boolean unreadable) {}
 
   static void login(PlayerLoggedInEvent event) {
@@ -106,17 +114,8 @@ final class LegacyMigration {
       CompoundTag entries = d.m_128469_(key);
       for (String slot : new TreeSet<>(entries.m_128431_())) {
         CompoundTag tag = entries.m_128469_(slot);
-        // Large replaces Units. Adding both would duplicate items.
-        String digits =
-            tag.m_128441_("Large")
-                ? tag.m_128461_("Large")
-                : Integer.toString(tag.m_128451_("Units"));
-        if (digits.length() > 32767 || !digits.matches("[0-9]+") || !tag.m_128425_("id", 8)) {
-          unreadable = true;
-          continue;
-        }
-        BigInteger left = new BigInteger(digits);
-        if (left.signum() <= 0) {
+        BigInteger left = quantity(tag);
+        if (left.signum() <= 0 || !tag.m_128425_("id", 8)) {
           unreadable = true;
           continue;
         }

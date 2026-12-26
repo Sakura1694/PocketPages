@@ -56,7 +56,8 @@ public final class PocketPagesAPI {
 
   /** Returns all isolated unreadable or pending-recovery entries without modifying player data. */
   public static List<RecoveryIssue> inspectRecoveryIssues(ServerPlayer player) {
-    return call(player, SavedRecovery::inspect);
+    return guarded(player, () -> SavedRecovery.inspect(
+        player.getPersistentData().m_128469_("PlayerPersisted").m_128469_("pocketpages")));
   }
 
   /** One pass. The classifier receives detached stacks and may return null to skip a stack. */
@@ -91,11 +92,15 @@ public final class PocketPagesAPI {
   }
 
   private static <T> T call(ServerPlayer p, Function<CompoundTag, T> action) {
+    return guarded(p, () -> action.apply(PageInventory.state(p)));
+  }
+
+  private static <T> T guarded(ServerPlayer p, Supplier<T> action) {
     ApiRuntime.requireServer(Objects.requireNonNull(p));
     if (busy.get() != null) throw new IllegalStateException("Recursive PocketPages call");
     busy.set(true);
     try {
-      return action.apply(PageInventory.state(p));
+      return action.get();
     } finally {
       busy.remove();
     }

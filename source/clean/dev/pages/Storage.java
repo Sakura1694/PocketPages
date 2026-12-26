@@ -42,7 +42,7 @@ final class Storage {
     } else {
       CompoundTag saved = d.m_128469_("p" + page);
       return saved.m_128441_(i + "")
-          ? ItemStack.m_41712_(saved.m_128469_(i + "").m_6426_())
+          ? SavedRecovery.decode(saved.m_128469_(i + ""))
           : ItemStack.f_41583_;
     }
   }
@@ -60,6 +60,9 @@ final class Storage {
       p.m_150109_().m_6836_(physical, front);
     } else {
       CompoundTag saved = d.m_128469_("p" + page);
+      if (saved.m_128441_(key) && SavedRecovery.decode(saved.m_128469_(key)).m_41619_()) {
+        SavedRecovery.preserve(d, page, key, saved.m_128423_(key));
+      }
       if (front.m_41619_()) {
         saved.m_128473_(key);
       } else {

@@ -25,6 +25,7 @@ final class ApiCheck {
 
   static void run() {
     recoveryCheck();
+    invalidNbtCheck();
     undoCheck();
     var p = new ServerPlayer();
     var d = PageInventory.state(p);
@@ -145,6 +146,43 @@ final class ApiCheck {
     System.out.println(
         "PASS API v1 rollback on second write, stale tag rejection, invalid request and recursion"
             + " guard");
+  }
+
+  private static void invalidNbtCheck() {
+    var p = new ServerPlayer();
+    check(inspectRecoveryIssues(p).isEmpty() && p.saved.m_128456_());
+    var d = PageInventory.state(p);
+    var page = new net.minecraft.nbt.CompoundTag();
+    page.m_128359_("9", "bad-slot");
+    page.m_128405_("10", 37);
+    d.m_128365_("p1", page);
+    var reserve = new net.minecraft.nbt.CompoundTag();
+    var tag = new net.minecraft.nbt.CompoundTag();
+    tag.m_128359_("id", "minecraft:stone");
+    tag.m_128405_("Units", 7);
+    tag.m_128359_("Large", "broken");
+    reserve.m_128365_("9", tag);
+    d.m_128365_("extra1", reserve);
+    var before = d.m_6426_();
+    check(inspectRecoveryIssues(p).size() == 3 && before.equals(d));
+    var recovered = SavedRecovery.prepare(d);
+    check(recovered.pending() == 2 && before.equals(d));
+    check(recovered.data().m_128469_(SavedRecovery.KEY).m_128451_("1/10") == 37);
+    Storage.write(p, d, 1, 10, stack(4, 64, "ok"));
+    PageInventory.swap(p, d, 1, 0);
+    check(d.m_128469_(SavedRecovery.KEY).m_128461_("1/9").equals("bad-slot"));
+    check(d.m_128469_(SavedRecovery.KEY).m_128451_("1/10") == 37);
+    check(countBatch(p, s -> "ok").get("ok").available() == 4);
+    check(inspectRecoveryIssues(p).stream().noneMatch(RecoveryIssue::blocking));
+    tag.m_128359_("Large", "8");
+    check(inspectRecoveryIssues(p).stream().anyMatch(i -> i.blocking() && i.count() == 8));
+    try {
+      snapshot(p);
+      throw new AssertionError();
+    } catch (IllegalStateException expected) {
+      check(expected.getMessage().contains("Pending item recovery"));
+    }
+    System.out.println("PASS read-only inspect, malformed legacy quantity and lossless raw slot isolation");
   }
 
   private static void recoveryCheck() {

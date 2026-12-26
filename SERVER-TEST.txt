@@ -12,6 +12,4 @@ PASS Forge iron swords: only Sharpness V + keen bound after wear and NBT reload,
 PASS Forge sword ID binding with exact Sharpness V + keen exception after NBT reload
 PASS batch API and Stock accessors on dedicated Forge
 PASS public API v1 class, version and method descriptors on dedicated Forge
-POCKETPAGES_ADAPTER_TEST_PASSED
-PASS WorldSculpt 9576e88 release adapter -> PocketPages 3.1.1 JAR, simulated player, 12 paid / 9 frozen
-PASS 5000 occupied pages, 4999 sparse last slots and frozen current page, 5000 classifier visits
+PASS dedicated Forge ServerModLoader loaded worldsculpt
