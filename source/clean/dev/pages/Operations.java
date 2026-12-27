@@ -253,7 +253,7 @@ final class Operations {
     }
   }
 
-  private static String place(
+  static String place(
       ServerPlayer p, CompoundTag d, Operations.Clip clip, int dest, int at, BoxGrid grid) {
     boolean intoBox = at == -2 || at >= 256;
     BitSet excluded = new BitSet();
@@ -308,17 +308,7 @@ final class Operations {
     }
 
     String result =
-        intoBox ? intoBox(p, clip, grid, at, excluded) : intoPage(p, d, clip, dest, at, excluded);
-    if (result.isEmpty() && clip.cut) {
-      for (int idx : clip.cells) {
-        if (clip.box()) {
-          grid.slot(idx).m_5852_(ItemStack.f_41583_);
-        } else {
-          write(p, d, clip.page, idx, ItemStack.f_41583_);
-        }
-      }
-    }
-
+        intoBox ? intoBox(p, d, clip, grid, at, excluded) : intoPage(p, d, clip, dest, at, excluded, grid);
     if (result.isEmpty()
         && clip.cut
         && !clip.box()
@@ -334,7 +324,7 @@ final class Operations {
   }
 
   static String intoBox(
-      ServerPlayer p, Operations.Clip clip, BoxGrid grid, int at, BitSet excluded) {
+      ServerPlayer p, CompoundTag d, Operations.Clip clip, BoxGrid grid, int at, BitSet excluded) {
     if (grid == null) {
       return "容器已关闭";
     } else {
@@ -366,18 +356,14 @@ final class Operations {
             }
           }
 
-          try {
-            return !BoxGrid.commit(cells, plan) ? "容器拒绝写入，已恢复原位" : "";
-          } catch (RuntimeException var10) {
-            return "容器恢复失败，请立即核对物品";
-          }
+          return commitMove(p, d, clip, grid, cells.stream().map(s -> new Cell(-1, -1, s)).toList(), plan);
         }
       }
     }
   }
 
   static String intoPage(
-      ServerPlayer p, CompoundTag d, Operations.Clip clip, int dest, int at, BitSet excluded) {
+      ServerPlayer p, CompoundTag d, Operations.Clip clip, int dest, int at, BitSet excluded, BoxGrid grid) {
     if (at >= 0 && excluded.get(at)) {
       return "请选择其他格子";
     } else {
@@ -419,22 +405,49 @@ final class Operations {
           if (plan == null) {
             return "空间不足，未移动";
           } else {
-            for (int ix = 0; ix < plan.size(); ix++) {
-              if (plan.get(ix) != null
-                  && (target.get(ix) == null
-                      || target.get(ix).m_41613_() != plan.get(ix).m_41613_())) {
-                write(p, d, dest, cells.get(ix), plan.get(ix));
-              }
-            }
-
-            return "";
+            return commitMove(p, d, clip, grid, cells.stream().map(i -> new Cell(dest, i, null)).toList(), plan);
           }
         }
       }
     }
   }
 
-  private record Clip(
+  private record Cell(int page, int index, Slot slot) {}
+
+  // A modded slot may pass mayPickup/extract simulation but reject the real empty write.
+  // Verify cuts and deposits together, including moves within the same container.
+  private static String commitMove(ServerPlayer p, CompoundTag d, Clip clip, BoxGrid grid,
+                                   List<Cell> destinations, List<ItemStack> plan) {
+    List<Cell> cells = new ArrayList<>(destinations);
+    List<ItemStack> values = new ArrayList<>(plan);
+    if (clip.cut) {
+      for (int id : clip.cells) {
+        cells.add(new Cell(clip.page, id, clip.box() ? grid.slot(id) : null));
+        values.add(ItemStack.f_41583_);
+      }
+    }
+    values.replaceAll(s -> s == null ? ItemStack.f_41583_ : s);
+    try {
+      boolean ok = VerifiedWrites.commit(
+          values,
+          i -> {
+            Cell c = cells.get(i);
+            return c.slot == null ? read(p, d, c.page, c.index) : c.slot.m_7993_();
+          },
+          (i, value) -> {
+            Cell c = cells.get(i);
+            if (c.slot == null) write(p, d, c.page, c.index, value);
+            else c.slot.m_5852_(value);
+          },
+          ItemStack::m_41777_,
+          ItemStack::m_41728_);
+      return ok ? "" : "转移被拒绝，已恢复原位";
+    } catch (IllegalStateException failed) {
+      return "转移恢复失败，请立即核对物品";
+    }
+  }
+
+  record Clip(
       boolean cut,
       int page,
       int[] cells,

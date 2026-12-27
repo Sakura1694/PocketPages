@@ -11,6 +11,7 @@ record BoxGrid(List<Slot> cells) {
   }
 
   static final int BASE = 256;
+  static int address(Slot s) { return BASE + s.f_40219_; }
 
   static BoxGrid of(net.minecraft.world.inventory.AbstractContainerMenu menu, Player player) {
     return new BoxGrid(List.of(menu.m_38853_(0)));

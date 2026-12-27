@@ -10,6 +10,7 @@ public class StorageCheck {
   public static void main(String[] args) {
     ApiCheck.run();
     ConservationCheck.run();
+    SettlementCheck.main(args);
     SearchCheck.run();
     PersistentCheck.run();
     ToolbarCheck.run();
