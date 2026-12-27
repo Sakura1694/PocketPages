@@ -194,8 +194,9 @@ final class Organize {
       }
 
       int target = a.selected();
-      PageInventory.swap(
-          p, d, target, Rows.clamp(Storage.first(d, target), a.entries().get(target).rows()));
+      if (!PageInventory.swap(
+          p, d, target, Rows.clamp(Storage.first(d, target), a.entries().get(target).rows())))
+        return PageInventory.TOO_LARGE;
       Directory previous = Layout.directory(d);
       Layout.store(d, directory);
       a.categories().store(d);

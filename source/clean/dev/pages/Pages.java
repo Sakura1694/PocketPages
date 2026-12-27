@@ -246,7 +246,10 @@ public class Pages {
                           ? Rows.center(a.check, height)
                           : Storage.first(data, next));
               if (next != current || to != Storage.first(data, current)) {
-                PageInventory.swap(p, data, next, to);
+                if (!PageInventory.swap(p, data, next, to)) {
+                  Organize.sync(p, data, PageInventory.TOO_LARGE);
+                  return;
+                }
                 p.m_150109_().m_6596_();
                 p.f_36096_.m_38946_();
               }

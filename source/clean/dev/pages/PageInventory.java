@@ -32,11 +32,19 @@ final class PageInventory {
     return data;
   }
 
-  static void swap(Player p, CompoundTag data, int next, int nextFirst) {
+  static final String TOO_LARGE = "背包中有超过 127 件的单格物品，请拆分后再翻页";
+
+  static boolean swap(Player p, CompoundTag data, int next, int nextFirst) {
     int active = data.m_128451_("active");
     int oldFirst = Storage.first(data, active);
     if (active != next || oldFirst != nextFirst) {
       Inventory inv = p.m_150109_();
+      // ItemStack.save narrows Count to a signed byte. Check the entire outgoing
+      // window before the first save, forget or inventory mutation.
+      for (int i = 9; i < 36; i++) {
+        boolean leaving = active != next || Rows.physical(Rows.logical(i, oldFirst), nextFirst) < 0;
+        if (leaving && inv.m_8020_(i).m_41613_() > Byte.MAX_VALUE) return false;
+      }
       CompoundTag outgoing = data.m_128469_("p" + active);
       CompoundTag incoming = active == next ? outgoing : data.m_128469_("p" + next);
       ItemStack[] window = new ItemStack[27];
@@ -86,6 +94,7 @@ final class PageInventory {
 
       data.m_128405_("active", next);
     }
+    return true;
   }
 
   static void logout(PlayerLoggedOutEvent event) {
@@ -121,7 +130,7 @@ final class PageInventory {
       CompoundTag page = data.m_128469_("p" + i);
 
       for (String k : new java.util.HashSet<>(page.m_128431_())) {
-        ItemStack s = ItemStack.m_41712_(page.m_128469_(k));
+        ItemStack s = SavedRecovery.decode(page.m_128469_(k));
         if (s.m_41619_()) continue;
         if (!vanishes.test(s)) drop.accept(s);
         page.m_128473_(k);

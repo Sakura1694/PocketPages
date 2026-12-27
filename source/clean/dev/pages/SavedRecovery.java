@@ -18,6 +18,9 @@ final class SavedRecovery {
 
   static ItemStack decode(CompoundTag raw) {
     try {
+      // Numeric tags wider than a byte can wrap to a plausible smaller stack in ItemStack.of.
+      double count = raw.m_128459_("Count");
+      if (count < 1 || count > Byte.MAX_VALUE || count != Math.rint(count)) return ItemStack.f_41583_;
       return ItemStack.m_41712_(raw.m_6426_());
     } catch (RuntimeException ex) {
       return ItemStack.f_41583_;
