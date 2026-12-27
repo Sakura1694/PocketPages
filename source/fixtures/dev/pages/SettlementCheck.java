@@ -11,6 +11,19 @@ import net.minecraft.world.item.ItemStack;
 /** A modded slot can pass simulation and decline the actual empty write. */
 final class SettlementCheck {
   public static void main(String[] args) {
+    var one = new ServerPlayer();
+    var two = new ServerPlayer();
+    check(Operations.acceptToken(one, 101) && Operations.acceptToken(two, 101));
+    Operations.clear(one);
+    check(!Operations.acceptToken(one, 101) && !Operations.acceptToken(one, 100));
+    check(Operations.acceptToken(one, 102) && !Operations.acceptToken(one, 101));
+    Operations.logout(one);
+    check(Operations.acceptToken(one, 1) && !Operations.acceptToken(two, 101));
+    check(Operations.acceptToken(one, Integer.MAX_VALUE));
+    check(Operations.acceptToken(one, Integer.MIN_VALUE));
+    check(!Operations.acceptToken(one, Integer.MAX_VALUE));
+    System.out.println("PASS per-player single/batch tokens, undo, stale requests, logout, signed wrap");
+
     for (boolean reject : new boolean[]{false,true}) {
       for (boolean intoBox : new boolean[]{false,true}) {
         var p=new ServerPlayer();

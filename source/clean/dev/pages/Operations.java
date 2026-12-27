@@ -19,6 +19,23 @@ import net.minecraftforge.network.PacketDistributor;
 final class Operations {
   private static final Map<ServerPlayer, Operations.Clip> clips = new WeakHashMap<>();
 
+  // MoveScreen numbers both single and batch requests on the same ordered connection.
+  // Undo and clipboard changes must not make a handled request valid again.
+  private static final Map<ServerPlayer, Integer> lastToken = new WeakHashMap<>();
+  static final String REPLAY = "请求已处理或已过期，请重新操作";
+
+  static boolean acceptToken(ServerPlayer p, int token) {
+    Integer last = lastToken.get(p);
+    if (last != null && token - last <= 0) return false; // signed distance also handles wrap
+    lastToken.put(p, token);
+    return true;
+  }
+
+  static void logout(ServerPlayer p) {
+    clear(p);
+    lastToken.remove(p);
+  }
+
   static int clipboard(ServerPlayer p) {
     Operations.Clip c = clips.get(p);
     return c == null ? 0 : c.stacks.size() * (c.cut ? -1 : 1);
@@ -55,6 +72,11 @@ final class Operations {
             (a, c) -> {
               ServerPlayer p = ((Context) c.get()).getSender();
               if (p != null) {
+                // Sweep uses the unnumbered gesture path (token 0).
+                if (!a.op.equals("sweep") && !acceptToken(p, a.token)) {
+                  Pages.NET.send(PacketDistributor.PLAYER.with(() -> p), new Pages.Receipt(a.token, REPLAY));
+                  return;
+                }
                 String error;
                 // Machine and workbench contents are not part of an inventory undo snapshot.
                 boolean external =

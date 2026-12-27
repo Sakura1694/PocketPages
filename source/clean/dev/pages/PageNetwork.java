@@ -313,6 +313,10 @@ final class PageNetwork {
             (a, c) -> {
               ServerPlayer p = ((Context) c.get()).getSender();
               if (p != null) {
+                if (!Operations.acceptToken(p, a.token())) {
+                  NET.send(PacketDistributor.PLAYER.with(() -> p), new Pages.Receipt(a.token(), Operations.REPLAY));
+                  return;
+                }
                 String error;
                 try (Undo undo = Undo.start(p, true)) {
                   error = Storage.transfer(p, a);

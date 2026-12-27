@@ -1,5 +1,7 @@
 package dev.pages;
 
+import java.util.Arrays;
+import java.util.List;
 import java.util.TreeSet;
 import java.util.concurrent.CompletableFuture;
 import net.minecraft.client.Minecraft;
@@ -90,7 +92,26 @@ public class Client {
   public static void logout(LoggingOut e) {
     Pages.categories = CategoryRules.DEFAULT;
     Pages.configReply = null;
-    Pages.cheats = false;
+    Pages.receipt = null;
+    Pages.lastReply = null;
+    PageFilter.lastReply = null;
+    Pages.cheats = Pages.autoPickup = false;
+    Pages.SIZE = 5;
+    Pages.labels = new Directory(Pages.SIZE);
+    Pages.rows = 3;
+    Pages.firstRow = Pages.shown = Pages.clipboard = Pages.locks = Pages.rule = 0;
+    Pages.mode = Pages.boxMode = Pages.boxId = Pages.revision = Pages.indexVersion = 0;
+    Pages.boxLocks.clear();
+    Pages.notice = "";
+    Pages.hits = List.of();
+    Arrays.fill(Pages.preview, null);
+    Arrays.fill(Pages.selectionRows, null);
+    turns.clear();
+    Rails.reset();
+    Rails.refresh();
+    ShelfGestures.reset();
+    captured = -1;
+    takingFromCatalogue = false;
     HiddenInventory.clearClient();
     BindingScreen.clear();
   }

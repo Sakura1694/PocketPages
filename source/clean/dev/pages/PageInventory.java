@@ -101,7 +101,7 @@ final class PageInventory {
     if (event.getEntity() instanceof ServerPlayer p) {
       ManualMoves.clear(p);
       HiddenInventory.logout(p);
-      Operations.clear(p);
+      Operations.logout(p);
       Undo.clear(p);
     }
   }
