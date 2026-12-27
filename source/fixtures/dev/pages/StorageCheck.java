@@ -11,6 +11,7 @@ public class StorageCheck {
     ApiCheck.run();
     ConservationCheck.run();
     SettlementCheck.main(args);
+    BoundaryCheck.main(args);
     SearchCheck.run();
     PersistentCheck.run();
     ToolbarCheck.run();

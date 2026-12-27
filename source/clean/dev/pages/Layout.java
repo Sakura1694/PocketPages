@@ -17,6 +17,14 @@ final class Layout {
       Pattern.compile(
           "(name|group|groups|rows|first|frozen|mode|locks|allow|p)([0-9]+)(?:_[0-9]+)?");
 
+  private static int pageNumber(Matcher m) {
+    try {
+      return Integer.parseInt(m.group(2));
+    } catch (NumberFormatException malformed) {
+      return -1; // Keep unrecognised legacy keys untouched.
+    }
+  }
+
   static SortedSet<Integer> used(CompoundTag d) {
     TreeSet<Integer> result = new TreeSet<>();
     result.add(d.m_128451_("active"));
@@ -24,7 +32,8 @@ final class Layout {
     for (String key : d.m_128431_()) {
       Matcher m = KEY.matcher(key);
       if (m.matches()) {
-        result.add(Integer.parseInt(m.group(2)));
+        int page = pageNumber(m);
+        if (page >= 0) result.add(page);
       }
     }
 
@@ -53,8 +62,10 @@ final class Layout {
     if (d.m_128441_("layout")) {
       for (Tag raw : d.m_128437_("layout", 10)) {
         CompoundTag v = (CompoundTag) raw;
+        int start = v.m_128451_("start");
+        if (start < 0 || start >= pages.size()) continue;
         pages.runs.put(
-            v.m_128451_("start"),
+            start,
             new PageDraft.Entry(
                 v.m_128461_("name"),
                 d.m_128441_(CategoryRules.KEY)
@@ -64,7 +75,7 @@ final class Layout {
       }
     } else {
       for (int i : used(d)) {
-        if (i < pages.size()) {
+        if (i >= 0 && i < pages.size()) {
           pages.assign(
               i,
               i + 1,
@@ -95,7 +106,8 @@ final class Layout {
     for (String key : new HashSet<>(d.m_128431_())) {
       Matcher m = KEY.matcher(key);
       if (m.matches()) {
-        int n = Integer.parseInt(m.group(2));
+        int n = pageNumber(m);
+        if (n < 0) continue;
         if (n >= pages.size() || Set.of("name", "groups", "group", "rows").contains(m.group(1))) {
           d.m_128473_(key);
         }
@@ -119,6 +131,8 @@ final class Layout {
 
   static SortedSet<Integer> candidates(CompoundTag d, boolean all) {
     SortedSet<Integer> used = used(d);
+    int size = Storage.size(d);
+    used.removeIf(n -> n < 0 || n >= size);
     if (!all) {
       return used;
     } else {

@@ -313,6 +313,8 @@ final class Operations {
               && (id < 9 || !Organize.lockedAt(d, clip.page, id))) {
             ItemStack live = read(p, d, clip.page, id);
             if (live != null && ItemStack.m_41728_(live, clip.stacks.get(i))) {
+              // Storage.write cannot restore an over-cap source if a later slot refuses the move.
+              if (live.m_41613_() > Storage.base(live)) return "请先拆分超过单格上限的物品";
               if (!intoBox && (clip.page == dest || id < 9)) {
                 excluded.set(id);
               }

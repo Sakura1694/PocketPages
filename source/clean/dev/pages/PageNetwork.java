@@ -179,7 +179,7 @@ final class PageNetwork {
                     buf.writeInt(h.page()).writeInt(h.slot());
                     buf.m_130072_(h.count(), 32);
                     buf.m_130070_(h.id());
-                    buf.m_130070_(h.name().substring(0, Math.min(128, h.name().length())));
+                    buf.m_130070_(PageFilter.previewName(h.name()));
                     buf.m_130070_(h.translation());
                   });
             })

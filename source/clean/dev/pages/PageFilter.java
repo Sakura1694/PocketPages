@@ -93,7 +93,7 @@ final class PageFilter {
   static void promptAdd(ServerPlayer p, int page, ItemStack stack) {
     if (p != null && stack != null && !stack.m_41619_()) {
       String id = keyOf(stack);
-      if (!id.isEmpty()) {
+      if (!id.isEmpty() && id.length() <= 128) {
         Pages.NET.send(
             PacketDistributor.PLAYER.with(() -> p),
             new PageFilter.Prompt(page, id, stack.m_41786_().getString()));
@@ -244,7 +244,7 @@ final class PageFilter {
       ItemStack s = Storage.read(p, d, page, i);
       if (s != null && !s.m_41619_()) {
         String id = keyOf(s);
-        if (!id.isEmpty()) {
+        if (!id.isEmpty() && id.length() <= 128) {
           found.add(id);
         }
       }
@@ -308,7 +308,17 @@ final class PageFilter {
     }
   }
 
-  record Prompt(int page, String itemId, String itemName) {}
+  // Packet bound is expressed in UTF-16 code units. Keep a full supplementary character or none.
+  static String previewName(String name) {
+    if (name.length() <= 128) return name;
+    return name.substring(0, Character.isHighSurrogate(name.charAt(127)) ? 127 : 128);
+  }
+
+  record Prompt(int page, String itemId, String itemName) {
+    Prompt {
+      itemName = previewName(itemName);
+    }
+  }
 
   record Query(int request, int page, String action, List<String> ids) {}
 

@@ -26,7 +26,7 @@ record BoxGrid(List<Slot> cells) {
   }
 
   static boolean accepts(Slot slot, ItemStack stack) {
-    return !slot.locked && stack.m_41613_() <= 64;
+    return !slot.locked && (stack == null || stack.m_41613_() <= 64);
   }
 
   static boolean commit(List<Slot> slots, List<ItemStack> items) {
