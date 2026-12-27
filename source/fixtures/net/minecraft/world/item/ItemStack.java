@@ -7,6 +7,10 @@ public class ItemStack {
     return a.item == b.item;
   }
 
+  public int m_41773_() { return source.m_128451_("damage"); }
+
+  public Rarity m_41791_() { return Rarity.values()[source.m_128451_("rarity")]; }
+
   public int m_41776_() {
     return source.m_128451_("damageLimit");
   }

@@ -12,7 +12,7 @@ final class BoundSort {
       List<ItemStack> stacks,
       int[] rules,
       Comparator<ItemStack> order,
-      CategoryRules categories) {
+      CategoryRules categories, boolean filtered) {
     Map<Integer, List<Integer>> cells = new HashMap<>();
     Map<Integer, List<ItemStack>> reserved = new HashMap<>();
     List<ItemStack> free = new ArrayList<>(stacks);
@@ -45,16 +45,24 @@ final class BoundSort {
       items.sort(order);
       for (int i = 0; i < items.size(); i++) result.set(dest.get(i), items.get(i));
     }
+    // Give limited pages first choice within each priority tier. Map back to their
+    // original slots before applying the independent page orders and layouts.
     int[] open = new int[stacks.size()];
+    int[] indices = new int[open.length];
     int size = 0;
-    for (int i = 0; i < result.size(); i++) if (result.get(i) == null) open[size++] = rules[i];
-    var rest =
-        Organize.pack.sort(
-            free, order, Arrays.copyOf(open, size), s -> Classifier.type(s, categories));
+    for (int pass = filtered ? 0 : 1; pass < 2; pass++) {
+      for (int i = 0; i < result.size(); i++) {
+        if (result.get(i) != null) continue;
+        if (filtered && PageFilter.hasFilter(d, pages.get(i)) != (pass == 0)) continue;
+        indices[size] = i;
+        open[size++] = rules[i];
+      }
+    }
+    var rest = Organize.pack.sort(
+        free, order, Arrays.copyOf(open, size), s -> Classifier.type(s, categories),
+        filtered ? (slot, item) -> PageFilter.allows(d, pages.get(indices[slot]), item) : null);
     if (rest == null) return null;
-    int next = 0;
-    for (int i = 0; i < result.size(); i++)
-      if (result.get(i) == null) result.set(i, rest.get(next++));
+    for (int i = 0; i < size; i++) result.set(indices[i], rest.get(i));
     return result;
   }
 }

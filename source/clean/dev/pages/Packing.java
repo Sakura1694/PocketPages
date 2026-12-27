@@ -117,6 +117,11 @@ final class Packing<T> {
   }
 
   List<T> sort(List<T> input, Comparator<T> order, int[] preferred, ToIntFunction<T> category) {
+    return sort(input, order, preferred, category, null);
+  }
+
+  List<T> sort(List<T> input, Comparator<T> order, int[] preferred, ToIntFunction<T> category,
+               BiPredicate<Integer, T> accepts) {
     List<T> packed = new ArrayList<>();
     Map<Object, List<T>> partial = new HashMap<>();
 
@@ -145,11 +150,18 @@ final class Packing<T> {
     }
 
     packed.sort(order);
-    return place(packed, preferred, category);
+    return place(packed, preferred, category, accepts);
+  }
+
+  private int first(BitSet candidates, int slot, List<T> items, BiPredicate<Integer,T> accepts) {
+    int index = candidates.nextSetBit(0);
+    while (index >= 0 && accepts != null && !accepts.test(slot, items.get(index)))
+      index = candidates.nextSetBit(index + 1);
+    return index;
   }
 
   // Only ordinary stacks reach the placement phase. Each stack takes exactly one slot.
-  private List<T> place(List<T> packed, int[] preferred, ToIntFunction<T> category) {
+  private List<T> place(List<T> packed, int[] preferred, ToIntFunction<T> category, BiPredicate<Integer,T> accepts) {
     if (packed.size() > preferred.length) return null;
     List<T> result = new ArrayList<>(Collections.nCopies(preferred.length, null));
     BitSet live = new BitSet();
@@ -168,16 +180,19 @@ final class Packing<T> {
     for (int pass = 0; pass < 4 && !live.isEmpty(); pass++) {
       for (int i = 0; i < preferred.length && !live.isEmpty(); i++) {
         if (result.get(i) != null || pass == 2 && preferred[i] != 0) continue;
-        int pick = live.nextSetBit(0);
+        int pick;
         if (pass < 2) {
           if (preferred[i] == 0) continue;
           pick = Integer.MAX_VALUE;
           for (Entry<Integer, BitSet> group : groups.entrySet()) {
             if (Categories.rank(preferred[i], group.getKey()) != 2 - pass) continue;
-            int first = group.getValue().nextSetBit(0);
+            int first = first(group.getValue(), i, packed, accepts);
             if (first >= 0) pick = Math.min(pick, first);
           }
           if (pick == Integer.MAX_VALUE) continue;
+        } else {
+          pick = first(live, i, packed, accepts);
+          if (pick < 0) continue;
         }
         result.set(i, packed.get(pick));
         live.clear(pick);

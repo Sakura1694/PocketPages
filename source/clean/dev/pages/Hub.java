@@ -22,6 +22,7 @@ final class Hub extends PanelHost {
     this.tab = tab;
     start = Math.max(0, Math.min(Pages.SIZE - 5, Pages.shown - 2));
     box = Tools.chest(parent);
+    if (box) pending = Pages.boxMode;
   }
 
   public boolean m_7043_() {
@@ -240,6 +241,7 @@ final class Hub extends PanelHost {
               0,
               (box ? "§e› " : "") + "容器",
               () -> {
+                if (!box) pending = Pages.boxMode;
                 box = true;
                 m_232761_();
               });
@@ -248,6 +250,7 @@ final class Hub extends PanelHost {
               1,
               (!box ? "§e› " : "") + "本页",
               () -> {
+                if (box) pending = Pages.mode;
                 box = false;
                 m_232761_();
               });

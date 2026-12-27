@@ -7,6 +7,7 @@ import java.util.function.BiPredicate;
 
 final class GroupGrid {
   private final int start;
+  final int mode;
   private final int lanes;
   private final int length;
   private final int[] slots;
@@ -18,6 +19,7 @@ final class GroupGrid {
   }
 
   GroupGrid(int start, int rows, int width, int mode) {
+    this.mode = SortOrder.normalize(mode);
     this.grouped = SortOrder.layout(mode) != 0;
     this.start = start;
     this.lanes = SortOrder.columns(mode) ? width : rows;
@@ -28,6 +30,12 @@ final class GroupGrid {
 
   void include(int offset) {
     this.slots[offset] = this.start + this.size++;
+  }
+
+  // The writers already follow this page's traversal direction. Keep every item in its
+  // assigned page and include bound residents in the same local order as the rest.
+  <T> void order(List<T> result, java.util.Comparator<T> comparator) {
+    if (size > 1) result.subList(start, start + size).sort(java.util.Comparator.nullsLast(comparator));
   }
 
   <T> void arrange(List<T> result, BiPredicate<T, T> same) {

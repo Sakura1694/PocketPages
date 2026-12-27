@@ -38,7 +38,7 @@ public class Pages {
   static String notice = "";
   static int shown;
   static int locks;
-  static int mode;
+  static int mode, boxMode;
   static int rule;
   static int boxId;
   static BitSet boxLocks = new BitSet();
@@ -346,7 +346,7 @@ public class Pages {
       int box,
       long[] protectedSlots,
       boolean editing,
-      boolean autoPickup) {}
+      boolean autoPickup, int boxMode) {}
 
   record Move(int token, int container, int source, int first, int slot, int check, int dest) {}
 

@@ -10,7 +10,7 @@
 
 小改动从 `dev` 开始，独立功能可从 `dev` 新建短期分支。发布前核对构建版本、模组元数据和更新记录，验证通过后合入 `main`。为每个新版本创建独立标签，发布对应 JAR 和 SHA-256，保留历史下载地址。不要移动已发布的标签。
 
-适用于 Minecraft Java 1.20.1、Forge 47.x、Java 17。编译和测试使用 Forge 47.3.0。此工程基于用户提供的 PocketPages-2.0.0.jar 反编译整理，沿用原包的 MIT 许可标记，Minecraft 接口使用运行时 SRG 名称。原包的 mods.toml 标注为 1.12.0，清理版文件名和内部版本均为 3.1.3。没有捆绑 Minecraft 或 Forge 二进制依赖。
+适用于 Minecraft Java 1.20.1、Forge 47.x、Java 17。编译和测试使用 Forge 47.3.0。此工程基于用户提供的 PocketPages-2.0.0.jar 反编译整理，沿用原包的 MIT 许可标记，Minecraft 接口使用运行时 SRG 名称。原包的 mods.toml 标注为 1.12.0，清理版文件名和内部版本均为 3.1.4。没有捆绑 Minecraft 或 Forge 二进制依赖。
 
 ## 本地构建
 
@@ -20,7 +20,7 @@
 python3 build.py
 ```
 
-Windows 上也可以用 py -3 build.py。首次构建需要联网下载 Mojang、Forge 和 Maven 依赖。脚本校验文件摘要，按 Forge 安装器所列的映射和补丁步骤建立本地编译依赖，在 .forge 下缓存数据。依赖下载失败时检查网络后重新运行。产物为 source 目录下的 PocketPages-3.1.3.jar。测试代码与模拟对象不打入 JAR。
+Windows 上也可以用 py -3 build.py。首次构建需要联网下载 Mojang、Forge 和 Maven 依赖。脚本校验文件摘要，按 Forge 安装器所列的映射和补丁步骤建立本地编译依赖，在 .forge 下缓存数据。依赖下载失败时检查网络后重新运行。产物为 source 目录下的 PocketPages-3.1.4.jar。测试代码与模拟对象不打入 JAR。
 
 ## 维护入口
 

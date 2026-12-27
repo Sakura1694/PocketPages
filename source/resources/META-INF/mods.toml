@@ -3,7 +3,7 @@ loaderVersion="[47,48)"
 license="MIT"
 [[mods]]
 modId="pocketpages"
-version="3.1.3"
+version="3.1.4"
 displayName="Pocket Pages | 分页背包"
 logoFile="logo.png"
 logoBlur=false

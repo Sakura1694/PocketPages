@@ -67,7 +67,7 @@ public class Tools {
   static final Tools.Tool find = new Tools.Tool("find", "搜索", "搜索背包及支持的储物容器");
   static final Tools.Tool undo = new Tools.Tool("undo", "撤回", "撤回上一次操作");
   static final Tools.Tool settings = new Tools.Tool("settings", "设置", "页面设置");
-  static final Tools.Tool all = new Tools.Tool("all", "全理", "按各页偏好整理全部页面");
+  static final Tools.Tool all = new Tools.Tool("all", "全理", "按绑定和分类分配，再按每页自己的顺序和方向整理");
   static final Tools.Tool freeze = new Tools.Tool("freeze", "锁页", "切换背包页锁定");
   static final Tools.Tool lock = new Tools.Tool("lockMode", "锁格", "点击背包格或容器格切换锁定，容器锁仅本次打开有效");
   static final List<Tools.Tool> bag =
@@ -350,7 +350,7 @@ public class Tools {
             t == settings
                 ? Pages.pageName(Pages.shown) + " · " + Organize.summary(Pages.rule) + " · 页面设置"
                 : (t == order
-                    ? SortOrder.label(Pages.mode) + " · 点击选择顺序和方向"
+                    ? SortOrder.label(chest(s) ? Pages.boxMode : Pages.mode) + " · 点击选择顺序和方向"
                     : (t.op.equals("applyMode")
                         ? "保存 " + SortOrder.label(pendingMode) + (chest(s) ? "，立即整理容器" : "，立即整理本页")
                         : t.tip));
@@ -614,7 +614,7 @@ public class Tools {
               send(
                   s,
                   op.startsWith("chest") ? "boxMode" : "mode",
-                  SortOrder.withLayout(Pages.mode, variant == 1 ? 10 : (variant == 2 ? 5 : 0)));
+                  SortOrder.withLayout(op.startsWith("chest") ? Pages.boxMode : Pages.mode, variant == 1 ? 10 : (variant == 2 ? 5 : 0)));
             } else if (op.equals("more")) {
               more = true;
             } else if (op.equals("back")) {
@@ -623,7 +623,7 @@ public class Tools {
             } else if (op.equals("mode")) {
               choosing = true;
               choosingPage = Pages.shown;
-              pendingMode = SortOrder.normalize(Pages.mode);
+              pendingMode = SortOrder.normalize(chest(s) ? Pages.boxMode : Pages.mode);
               lockMode = false;
             } else {
               if (choosing) {

@@ -129,7 +129,7 @@ public class ServerLoadTest {
             java.util.List.class,
             int[].class,
             java.util.Comparator.class,
-            category);
+            category, boolean.class);
     for (var m : java.util.List.of(identity, save, write, sort)) m.setAccessible(true);
     String sharp = "Enchantments:[{id:\"minecraft:sharpness\",lvl:5s}]";
     Object plain = sword("Damage:0");
@@ -161,7 +161,7 @@ public class ServerLoadTest {
                 input,
                 new int[5],
                 (java.util.Comparator<Object>) (a, b) -> 0,
-                rules.get(null));
+                rules.get(null), false);
     if (!key.equals(identity.invoke(null, result.get(4)))) throw new AssertionError("Wrong page");
     var before = new java.util.HashSet<>();
     var after = new java.util.HashSet<>();

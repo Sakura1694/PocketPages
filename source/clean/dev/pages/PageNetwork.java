@@ -124,7 +124,7 @@ final class PageNetwork {
               b.m_130070_(a.status());
               b.writeInt(a.box());
               b.m_130091_(a.protectedSlots());
-              b.writeBoolean(a.editing()).writeBoolean(a.autoPickup());
+              b.writeBoolean(a.editing()).writeBoolean(a.autoPickup()).writeByte(a.boxMode());
             })
         .decoder(
             b ->
@@ -141,7 +141,8 @@ final class PageNetwork {
                     b.readInt(),
                     b.m_130093_(null, 9),
                     b.readBoolean(),
-                    b.readBoolean()))
+                    b.readBoolean(),
+                    b.isReadable() ? b.readUnsignedByte() : -1))
         .consumerMainThread(
             (a, c) -> {
               if (!a.status().equals("page") || shown != a.page() || rows != a.rows()) {
@@ -156,6 +157,7 @@ final class PageNetwork {
               shown = a.page();
               locks = a.locks();
               mode = a.mode();
+              boxMode = SortOrder.valid(a.boxMode()) ? a.boxMode() : mode;
               rule = a.rule();
               rows = a.rows();
               firstRow = a.first();

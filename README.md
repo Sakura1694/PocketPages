@@ -8,6 +8,10 @@
 
 Minecraft Java 1.20.1 · Forge 47.3.0 · Java 17
 
+## 3.1.4 开发版
+
+「整理全部页」按每个目标页自己的规则和行列布局排列。储物容器的排序偏好独立保存。上方链接为正式版，开发版请在 [Actions](https://github.com/Sakura1694/PocketPages/actions) 下载对应的构建或从 source 编译。联机请同步更新两端。
+
 ## 安装与升级
 
 1. 停服并退出游戏，备份世界、玩家数据、配置和旧 JAR。

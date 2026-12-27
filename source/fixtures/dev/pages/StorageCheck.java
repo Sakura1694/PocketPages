@@ -15,6 +15,7 @@ public class StorageCheck {
     DepositCheck.run();
     ManualCheck.run();
     BindingCheck.run();
+    PageSortCheck.run();
     SweepCheck.run();
     PanelCheck.run();
     MealCheck.run();

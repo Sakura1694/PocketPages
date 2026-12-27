@@ -33,6 +33,14 @@ final class Organize {
         d.m_128441_("mode" + page) ? d.m_128451_("mode" + page) : d.m_128451_("mode"));
   }
 
+  static int containerOrder(CompoundTag d, int page) {
+    return d.m_128441_("boxMode") ? SortOrder.normalize(d.m_128451_("boxMode")) : order(d, page);
+  }
+
+  static void saveOrder(CompoundTag d, int page, boolean container, int mode) {
+    d.m_128405_(container ? "boxMode" : "mode" + page, SortOrder.normalize(mode));
+  }
+
   static boolean lockedAt(CompoundTag d, int page, int slot) {
     return d.m_128471_("frozen" + page)
         || (d.m_128451_(Rows.lockKey(page, slot)) & Rows.bit(slot)) != 0;
@@ -96,7 +104,7 @@ final class Organize {
             p.f_36096_.f_38840_,
             BoxGrid.locks(p.f_36096_).toLongArray(),
             Pages.editing(p),
-            GroundPickup.auto(p)));
+            GroundPickup.auto(p), containerOrder(d, page)));
   }
 
   static int priorities(CompoundTag d, int page) {
@@ -257,7 +265,7 @@ final class Organize {
     if (Pages.canNavigate(p, a.check()) && menu.m_142621_().m_41619_()) {
       CompoundTag d = PageInventory.state(p);
       int active = d.m_128451_("active");
-      int mode = order(d, active);
+      int mode = a.key().equals("box") ? containerOrder(d, active) : order(d, active);
       int slot = a.slot();
       String op = a.key();
       if (op.equals("sync")) {
@@ -272,7 +280,7 @@ final class Organize {
           }
 
           mode = slot;
-          d.m_128405_("mode" + active, slot);
+          saveOrder(d, active, boxMode, slot);
           op = boxMode ? "box" : "sort";
         }
 
@@ -327,7 +335,7 @@ final class Organize {
 
               Organize.Plan player = new Organize.Plan();
               Organize.Plan box = new Organize.Plan();
-              if (op.equals("all") && d.m_128441_(PageBindings.KEY)) player.bindings = d;
+              if (op.equals("all")) player.allPages(d);
               ArrayList<Pages.Hit> hits = new ArrayList<>();
 
               for (int page :
@@ -342,7 +350,7 @@ final class Organize {
                   int end = Rows.end(Storage.rows(d, page));
                   int rule = priorities(d, page);
                   if (op.equals("find") || !d.m_128471_("frozen" + page)) {
-                    int layout = !op.equals("sort") && !op.equals("all") ? 0 : mode;
+                    int layout = op.equals("all") ? order(d, page) : op.equals("sort") ? mode : 0;
                     GroupGrid grid =
                         !op.equals("sort") && !op.equals("all")
                             ? null
@@ -512,7 +520,7 @@ final class Organize {
               } else {
                 List<ItemStack> sorted = player.sorted(mode, RuleSync.get(p, d));
                 if (sorted == null) {
-                  sync(p, d, "容量不足，保留原位置");
+                  sync(p, d, "可用格不足或白名单不匹配，保留原位置");
                   return;
                 }
 
@@ -553,6 +561,14 @@ final class Organize {
     final List<Integer> pages = new ArrayList<>();
     final List<GroupGrid> grids = new ArrayList<>();
     boolean valid = true;
+    private boolean all;
+    private boolean filtered;
+
+    void allPages(CompoundTag d) {
+      all = true;
+      filtered = d.m_128431_().stream().anyMatch(k -> k.startsWith("allow") && d.m_128425_(k, 9));
+      if (filtered || d.m_128441_(PageBindings.KEY)) bindings = d;
+    }
 
     GroupGrid grid(int rows, int mode) {
       return this.grid(rows, 9, mode);
@@ -580,12 +596,11 @@ final class Organize {
       }
     }
 
-    List<ItemStack> sorted(int mode, CategoryRules categories) {
+    private static Comparator<ItemStack> comparator(int mode, CategoryRules categories) {
       Comparator<ItemStack> id =
           Comparator.comparing(s -> ForgeRegistries.ITEMS.getKey(s.m_41720_()).toString());
 
-      Comparator<ItemStack> order =
-          switch (SortOrder.key(mode)) {
+      return switch (SortOrder.key(mode)) {
             case 1 -> id;
             case 2 -> Comparator.comparingInt(ItemStack::m_41613_).reversed().thenComparing(id);
             case 3 ->
@@ -605,14 +620,20 @@ final class Organize {
                 Comparator.<ItemStack>comparingInt(stack -> Classifier.type(stack, categories))
                     .thenComparing(id);
           };
+    }
+
+    List<ItemStack> sorted(int mode, CategoryRules categories) {
+      // Routing must not depend on the page that happened to launch "all".
+      Comparator<ItemStack> order = comparator(all ? 0 : mode, categories);
       int[] masks = rules.stream().mapToInt(Integer::intValue).toArray();
       List<ItemStack> result =
           bindings == null
               ? Organize.pack.sort(
                   stacks, order, masks, stack -> Classifier.type(stack, categories))
-              : BoundSort.sort(bindings, pages, stacks, masks, order, categories);
+              : BoundSort.sort(bindings, pages, stacks, masks, order, categories, filtered);
       if (result != null) {
         for (GroupGrid grid : this.grids) {
+          if (all) grid.order(result, comparator(grid.mode, categories));
           grid.arrange(result, ItemStack::m_41656_);
         }
       }
