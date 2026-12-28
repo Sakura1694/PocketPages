@@ -12,6 +12,7 @@ public class StorageCheck {
     ConservationCheck.run();
     SettlementCheck.main(args);
     BoundaryCheck.main(args);
+    ItemHandlerCheck.run();
     SearchCheck.run();
     PersistentCheck.run();
     ToolbarCheck.run();

@@ -151,15 +151,24 @@ record BoxGrid(int width, int rows, List<Slot> cells, List<Slot> layout) {
     } else if (locked(p, address(s))) {
       return false;
     } else if (!s.m_6657_()) {
+      if (s instanceof SlotItemHandler h) {
+        IItemHandler handler = h.getItemHandler();
+        int idx = s.getSlotIndex();
+        return idx >= 0 && idx < handler.getSlots() && handler.getSlotLimit(idx) > 0;
+      }
       return true;
     } else if (!s.m_8010_(p)) {
       return false;
     } else {
       ItemStack item = s.m_7993_();
       if (s instanceof SlotItemHandler h) {
-        ItemStack extracted =
-            h.getItemHandler().extractItem(s.getSlotIndex(), item.m_41613_(), true);
-        if (!ItemStack.m_41728_(item, extracted)) {
+        IItemHandler handler = h.getItemHandler();
+        int idx = s.getSlotIndex();
+        if (idx < 0 || idx >= handler.getSlots() || handler.getSlotLimit(idx) <= 0) {
+          return false;
+        }
+        ItemStack extracted = handler.extractItem(idx, item.m_41613_(), true);
+        if (!ItemHandlerGuard.exactEqual(item, extracted)) {
           return false;
         }
       } else if (!s.f_40218_.m_271862_(p.m_150109_(), s.getSlotIndex(), item)) {
@@ -177,7 +186,7 @@ record BoxGrid(int width, int rows, List<Slot> cells, List<Slot> layout) {
         i -> slots.get(i).m_7993_(),
         (i, s) -> slots.get(i).m_5852_(s),
         ItemStack::m_41777_,
-        ItemStack::m_41728_);
+        ItemHandlerGuard::exactEqual);
   }
 
   static boolean accepts(Slot s, ItemStack item) {
@@ -186,11 +195,14 @@ record BoxGrid(int width, int rows, List<Slot> cells, List<Slot> layout) {
           || item.m_41613_() > Storage.base(item)
           || item.m_41613_() > s.m_6641_()) {
         return false;
+      } else if (StorageBridge.storageSlot(s)) {
+        return item.m_41613_() <= s.m_5866_(item);
+      } else if (s instanceof SlotItemHandler h) {
+        return item.m_41613_() <= s.m_5866_(item)
+            && ItemHandlerGuard.canTransitionSimulated(
+                h.getItemHandler(), s.getSlotIndex(), s.m_7993_(), item);
       } else {
-        return StorageBridge.storageSlot(s)
-            ? item.m_41613_() <= s.m_5866_(item)
-            : s instanceof SlotItemHandler
-                || s.f_40218_.m_7013_(s.getSlotIndex(), item) && item.m_41613_() <= s.m_5866_(item);
+        return s.f_40218_.m_7013_(s.getSlotIndex(), item) && item.m_41613_() <= s.m_5866_(item);
       }
     } else {
       return true;

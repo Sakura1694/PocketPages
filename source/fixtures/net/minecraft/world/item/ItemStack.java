@@ -73,6 +73,14 @@ public class ItemStack {
     return a.count == b.count && a.item == b.item;
   }
 
+  public boolean areCapsCompatible(ItemStack other) {
+    return other != null && source.equals(other.source);
+  }
+
+  public void m_41751_(CompoundTag tag) {
+    source = tag == null ? new CompoundTag() : tag.m_6426_();
+  }
+
   public static final ItemStack f_41583_ = new ItemStack(0);
   int count;
   CompoundTag source = new CompoundTag();
