@@ -4,21 +4,21 @@
 
 给原版背包增加可翻页的储物空间。用中文、拼音或首字母跨页查找物品，按分类整理，也可以把带特定附魔和词条的装备绑定到指定页。
 
-**[下载 PocketPages-3.1.3.jar](https://github.com/Sakura1694/PocketPages/raw/9e4743edf9b7d80ac33e0997edc5133bf45fd348/PocketPages-3.1.3.jar)** · [版本页](https://github.com/Sakura1694/PocketPages/releases/tag/v3.1.3) · [使用指南](GUIDE.md) · [更新记录](CHANGELOG.md) · [开发与测试](CONTRIBUTING.md)
+**[下载最新正式版 PocketPages-3.5.0.jar](https://github.com/Sakura1694/PocketPages/releases/latest)** · [全部版本](https://github.com/Sakura1694/PocketPages/releases) · [使用指南](GUIDE.md) · [更新记录](CHANGELOG.md) · [开发与测试](CONTRIBUTING.md)
 
 Minecraft Java 1.20.1 · Forge 47.3.0 · Java 17
 
-## 3.1.4 开发版
+## 3.5.0 正式版
 
-「整理全部页」按每个目标页自己的规则和行列布局排列。储物容器的排序偏好独立保存。上方链接为正式版，开发版请在 [Actions](https://github.com/Sakura1694/PocketPages/actions) 下载对应的构建或从 source 编译。联机请同步更新两端。
+- 「整理全部页」按每个目标页自己的规则和行列布局排列，储物容器排序偏好独立保存。
+- 全链路加强物品守恒（事务回滚、防重放、防 >127 截断），兼容第三方科技模组 `IItemHandler` 抽屉/过滤槽/只读槽/虚拟槽并保留完整 NBT 与 `ForgeCaps`。
+- 新增专服发包限流与健壮性防护；接口保持 [API v1](POCKETPAGES_API.md)，网络协议保持 32，联机请同步更新客户端与服务端。
 
 ## 安装与升级
 
 1. 停服并退出游戏，备份世界、玩家数据、配置和旧 JAR。
-2. 下载上面的 JAR，移出同名旧版，客户端和服务器的 `mods` 目录各放一份。保留原配置。
+2. 前往 [Releases 页面](https://github.com/Sakura1694/PocketPages/releases) 下载对应版本的 `PocketPages-<版本号>.jar`，移出旧版，客户端和服务器的 `mods` 目录各放一份。保留原配置。
 3. 用存档副本测试后再更新正式世界。回退时同时还原旧 JAR 和对应存档。
-
-若下载出现 404，请先用有权限的账号登录 GitHub，再打开[文件页](https://github.com/Sakura1694/PocketPages/blob/9e4743edf9b7d80ac33e0997edc5133bf45fd348/PocketPages-3.1.3.jar)，点击 **Download raw file**。版本页里的 Source code 是源码存档。
 
 ## 第一次使用
 

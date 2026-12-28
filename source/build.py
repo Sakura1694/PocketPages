@@ -11,7 +11,7 @@ from tempfile import TemporaryDirectory
 ROOT = Path(__file__).resolve().parent
 CACHE = ROOT / ".forge"
 VERSION = "1.20.1-47.3.0"
-ARTIFACT = ROOT / "PocketPages-3.1.4.jar"
+ARTIFACT = ROOT / "PocketPages-3.5.0.jar"
 CACHE.mkdir(exist_ok=True)
 os.chdir(CACHE)
 
