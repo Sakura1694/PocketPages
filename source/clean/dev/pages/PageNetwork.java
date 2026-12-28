@@ -236,6 +236,7 @@ final class PageNetwork {
         .consumerMainThread(
             (a, c) -> {
               ServerPlayer p = ((Context) c.get()).getSender();
+              if (p == null || !PacketLimiter.allow(p.m_20148_())) return;
 
               try (Undo undo = Undo.start(p, a.selected() >= 0)) {
                 Organize.settings(p, a);

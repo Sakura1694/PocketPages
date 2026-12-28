@@ -233,8 +233,21 @@ final class ItemHandlerCheck {
         && partialOk.remainder().m_41613_() == 6
         && nearFull.getStackInSlot(0).m_41613_() == 2048);
 
+    // 6. Dedicated-server PacketLimiter: burst absorption, flood cap, player isolation & logout cleanup
+    PacketLimiter.clearAll();
+    java.util.UUID pA = java.util.UUID.randomUUID();
+    java.util.UUID pB = java.util.UUID.randomUUID();
+    long t0 = 5_000_000_000L;
+    for (int i = 0; i < 160; i++) check(PacketLimiter.allow(pA, t0));
+    check(!PacketLimiter.allow(pA, t0));
+    check(PacketLimiter.allow(pB, t0));
+    check(PacketLimiter.allow(pA, t0 + 100_000_000L)); // 0.1s * 60/s = 6 tokens
+    PacketLimiter.clear(pA);
+    check(PacketLimiter.allow(pA, t0));
+    PacketLimiter.clearAll();
+
     System.out.println(
-        "PASS Phase 3 third-party IItemHandler: super-64 drawer, filter slot, read-only slot,"
-            + " virtual/ghost slot, partial failure rollback & exact NBT/ForgeCaps preservation");
+        "PASS Phase 3+5 third-party IItemHandler & PacketLimiter: super-64 drawer, filter slot,"
+            + " read-only slot, virtual/ghost slot, rollback, NBT/ForgeCaps & rate limiter");
   }
 }

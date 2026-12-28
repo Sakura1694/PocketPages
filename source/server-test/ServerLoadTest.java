@@ -240,6 +240,44 @@ public class ServerLoadTest {
       api.getMethod("forEachStack", playerType, java.util.function.Consumer.class);
       System.out.println(
           "PASS public API v1 class, version and method descriptors on dedicated Forge");
+      Class.forName("dev.pages.ItemHandlerGuard", true, loader);
+      Class<?> limiter = Class.forName("dev.pages.PacketLimiter", true, loader);
+      var allow = limiter.getDeclaredMethod("allow", java.util.UUID.class, long.class);
+      var clear = limiter.getDeclaredMethod("clear", java.util.UUID.class);
+      allow.setAccessible(true);
+      clear.setAccessible(true);
+      java.util.UUID testPlayer = java.util.UUID.randomUUID();
+      if (!(boolean) allow.invoke(null, testPlayer, 1_000_000_000L))
+        throw new AssertionError("PacketLimiter rejected initial packet");
+      clear.invoke(null, testPlayer);
+      System.out.println("PASS dedicated Forge loaded ItemHandlerGuard and PacketLimiter");
+      if (Boolean.TRUE.equals(
+          list.getClass().getMethod("isLoaded", String.class).invoke(list, "worldsculpt"))) {
+        for (String cls :
+            java.util.List.of(
+                "com.worldsculpt.server.ServerEvents",
+                "com.worldsculpt.server.ServerSculptEngine",
+                "com.worldsculpt.server.ServerStandaloneHandler",
+                "com.worldsculpt.server.ServerPacketGuard",
+                "com.worldsculpt.server.LargeEditScheduler",
+                "com.worldsculpt.server.LargeEditJournalStorage",
+                "com.worldsculpt.server.BlueprintPlacement",
+                "com.worldsculpt.server.SafeItemHandler",
+                "com.worldsculpt.server.SurvivalProjectionFill",
+                "com.worldsculpt.server.SurvivalAutoStocking",
+                "com.worldsculpt.server.ProjectionLoanStorage",
+                "com.worldsculpt.server.PlayerInventoryHelper",
+                "com.worldsculpt.server.PocketPagesAdapter")) {
+          Class.forName(cls, true, loader);
+        }
+        Class<?> netCls = Class.forName("com.worldsculpt.network.SculptNetwork", true, loader);
+        var pv = netCls.getDeclaredField("PROTOCOL_VERSION");
+        pv.setAccessible(true);
+        if (!"7".equals(pv.get(null)))
+          throw new AssertionError("WorldSculpt PROTOCOL_VERSION changed: " + pv.get(null));
+        System.out.println(
+            "PASS dedicated Forge loaded all 13 WorldSculpt server classes + PROTOCOL_VERSION=7 with zero client-class leakage");
+      }
       System.exit(0);
     } catch (Throwable t) {
       t.printStackTrace();

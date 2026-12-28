@@ -133,7 +133,7 @@ public class Pages {
   }
 
   static void handle(ServerPlayer p, Pages.Action a) {
-    if (p != null) {
+    if (p != null && PacketLimiter.allow(p.m_20148_())) {
       if (a.op.equals("pickupMode")) {
         if (p.m_6084_()
             && !p.m_5833_()

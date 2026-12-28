@@ -103,6 +103,7 @@ final class PageInventory {
       HiddenInventory.logout(p);
       Operations.logout(p);
       Undo.clear(p);
+      PacketLimiter.clear(p.m_20148_());
     }
   }
 
